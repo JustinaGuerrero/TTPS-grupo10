@@ -269,13 +269,62 @@ def armar_sample_set_de_demo(estudio: Estudio) -> None:
 
 DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL] = armar_sample_set_de_demo
 
+
+def autorizar_sample_set_de_demo(estudio: Estudio) -> None:
+    """El Ministerio autorizó el sample set de la muestra (E29): CCB y PDF de autorización en
+    Storage y el sample set en Pendiente de retiro. El PDF es el del mock del Ministerio, aunque
+    USE_MOCKS esté apagado. El cambio de estado de los estudios lo hace crear_paciente_de_demo()."""
+    from src.core.auditoria import Accion, Entidad, registrar
+    from src.core.calendario import ahora
+    from src.core.muestras import Muestra
+    from src.core.sample_sets import EstadoSampleSet, generar_ccb, muestras_de
+    from src.core.sample_sets.autorizacion import TIPO_XLSX
+    from src.integraciones import ministerio, storage
+    from src.integraciones.base import ClienteApi
+
+    muestra = db.session.scalars(
+        sa.select(Muestra).where(Muestra.estudio_id == estudio.id).order_by(Muestra.id.desc())
+    ).first()
+    if muestra is None or muestra.sample_set is None:
+        raise DemoImposible(f"El estudio {estudio.codigo} no está en un sample set.")
+    sample_set = muestra.sample_set
+    ccb = generar_ccb(sample_set)
+    del_mock = ClienteApi(ministerio.NOMBRE, None, usar_mocks=True)
+    autorizacion = ministerio.autorizar(
+        ccb, sample_set.id, len(muestras_de(sample_set)), cliente=del_mock
+    )
+    momento = ahora()
+    sello = f"{momento:%Y%m%d%H%M%S}"
+    sample_set.ccb_path = storage.subir(
+        f"sample-sets/{sample_set.id}/ccb-{sello}.xlsx", ccb, TIPO_XLSX, reemplazar=True
+    )
+    sample_set.autorizacion_path = storage.subir(
+        f"sample-sets/{sample_set.id}/autorizacion-{sello}.pdf",
+        autorizacion.pdf,
+        "application/pdf",
+        reemplazar=True,
+    )
+    sample_set.autorizado_en = momento
+    sample_set.estado = EstadoSampleSet.PENDIENTE_RETIRO
+    db.session.flush()
+    registrar(
+        Entidad.SAMPLE_SET,
+        sample_set.id,
+        None,
+        Accion.MODIFICACION,
+        {"estado": (EstadoSampleSet.CERRADO.nombre, EstadoSampleSet.PENDIENTE_RETIRO.nombre)},
+        detalle=f"Autorización ministerial {autorizacion.numero} de demo (flask demo).",
+    )
+
+
+DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_ENVIO] = autorizar_sample_set_de_demo
+
 # Estados que no tienen sentido sin filas de un issue posterior, y qué issue las agrega.
 FILAS_DE_OTRO_ISSUE: dict[EstadoEstudio, str] = {
     EstadoEstudio.PENDIENTE_AUTORIZACION: "la cobertura de obra social (#17)",
     EstadoEstudio.TURNO_SACADO: "el turno de extracción (#7)",
     EstadoEstudio.LISTO_PARA_RETIRAR: "la muestra (#8)",
     EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL: "el sample set (#35)",
-    EstadoEstudio.PENDIENTE_ENVIO: "la autorización ministerial (#77)",
 }
 
 
