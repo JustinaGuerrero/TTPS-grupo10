@@ -13,7 +13,7 @@ import httpx
 import pytest
 import sqlalchemy as sa
 
-from src.core.calendario import es_dia_habil, hoy, proximo_dia_habil
+from src.core.calendario import ahora, es_dia_habil, hoy, proximo_dia_habil
 from src.core.database import db
 from src.core.estudios import EstadoEstudio, Estudio
 from src.core.logistica import OrdenDelDia
@@ -22,6 +22,7 @@ from src.core.logistica.servicios import (
     ErrorDeRetiro,
     buscar_parada,
     generar_ordenes,
+    informar_ubicacion,
     orden_de,
     registrar_retiro,
 )
@@ -29,7 +30,7 @@ from src.core.muestras import Muestra
 from src.core.notificaciones import Aviso
 from src.core.turnos import EstadoTurno
 from src.core.turnos.franjas import franjas_del_dia
-from src.core.usuarios import roles
+from src.core.usuarios import Transportista, roles
 from src.integraciones import optimizacion
 from src.integraciones.base import ClienteApi, ErrorDeIntegracion
 from src.integraciones.mail import mail
@@ -583,3 +584,155 @@ def test_demo_en_camino_deja_la_muestra_en_una_orden_retirada(app):
         orden = muestra.orden_del_dia
         assert orden.fecha < hoy()
         assert [p.retirado_en is not None for p in orden.paradas] == [True]
+
+
+# --- E25 Seguir la ubicación de la muestra ---
+
+
+@pytest.fixture
+def transportista_en_ruta(app, crear_transportista, crear_centro, crear_orden_del_dia):
+    """Un transportista con la orden de hoy en curso (sin llegada al laboratorio)."""
+    with app.app_context():
+        transportista = crear_transportista("Buenos Aires")
+        orden = crear_orden_del_dia(transportista, [crear_centro()])
+        db.session.commit()
+        return {"usuario": transportista.usuario, "orden_id": orden.id}
+
+
+@pytest.fixture
+def muestra_en_camino(app, transportista_en_ruta, crear_estudio, crear_muestra):
+    """Un estudio En camino al laboratorio, con su muestra en la orden del transportista."""
+    with app.app_context():
+        estudio = crear_estudio(EstadoEstudio.EN_CAMINO_LABORATORIO)
+        muestra = crear_muestra(estudio)
+        muestra.orden_del_dia_id = transportista_en_ruta["orden_id"]
+        db.session.commit()
+        return {
+            "codigo": estudio.codigo,
+            "dni": estudio.paciente.dni,
+            "transportista": transportista_en_ruta["usuario"],
+        }
+
+
+def _informar(client, latitud="-34.9", longitud="-57.9"):
+    return client.post("/orden-del-dia/ubicacion", json={"latitud": latitud, "longitud": longitud})
+
+
+def test_el_transportista_con_orden_en_curso_guarda_su_ubicacion(
+    app, client, transportista_en_ruta
+):
+    with app.app_context():
+        _entrar_como(client, db.session.merge(transportista_en_ruta["usuario"]))
+
+    assert _informar(client, -34.905, -57.95).status_code == 200
+    assert _informar(client, -34.91, -57.96).status_code == 200  # solo queda la última
+
+    with app.app_context():
+        perfil = db.session.get(Transportista, transportista_en_ruta["usuario"].id)
+        assert perfil.latitud == Decimal("-34.910000")
+        assert perfil.longitud == Decimal("-57.960000")
+        assert perfil.ubicacion_en is not None
+
+
+def test_sin_orden_en_curso_no_se_guarda_la_ubicacion(app, client, crear_transportista):
+    with app.app_context():
+        transportista = crear_transportista("Córdoba")
+        db.session.commit()
+        usuario_id = transportista.usuario_id
+        _entrar_como(client, transportista.usuario)
+
+    assert _informar(client).status_code == 409
+    with app.app_context():
+        assert db.session.get(Transportista, usuario_id).ubicacion_en is None
+
+
+def test_con_la_orden_ya_llegada_no_se_guarda_la_ubicacion(app, client, transportista_en_ruta):
+    with app.app_context():
+        orden = db.session.get(OrdenDelDia, transportista_en_ruta["orden_id"])
+        orden.llegada_en = ahora()
+        db.session.commit()
+        _entrar_como(client, db.session.merge(transportista_en_ruta["usuario"]))
+
+    assert _informar(client).status_code == 409
+
+
+@pytest.mark.parametrize(
+    "latitud, longitud",
+    [(91, 0), (0, 181), ("abc", 0), (None, None), ("nan", 0)],
+)
+def test_una_ubicacion_invalida_se_rechaza(app, client, transportista_en_ruta, latitud, longitud):
+    with app.app_context():
+        _entrar_como(client, db.session.merge(transportista_en_ruta["usuario"]))
+
+    assert _informar(client, latitud, longitud).status_code == 400
+    with app.app_context():
+        perfil = db.session.get(Transportista, transportista_en_ruta["usuario"].id)
+        assert perfil.ubicacion_en is None
+
+
+def test_otros_roles_no_informan_ubicacion(login_como):
+    assert _informar(login_como(roles.ADMINISTRATIVO)).status_code == 403
+
+
+def test_la_pagina_de_la_orden_informa_la_ubicacion_solo_si_esta_en_curso(
+    app, client, transportista_en_ruta
+):
+    with app.app_context():
+        _entrar_como(client, db.session.merge(transportista_en_ruta["usuario"]))
+    assert "/orden-del-dia/ubicacion" in client.get("/orden-del-dia").text
+
+    with app.app_context():
+        db.session.get(OrdenDelDia, transportista_en_ruta["orden_id"]).llegada_en = ahora()
+        db.session.commit()
+    assert "/orden-del-dia/ubicacion" not in client.get("/orden-del-dia").text
+
+
+def test_el_administrativo_ve_donde_esta_la_muestra_en_camino(
+    app, client, login_como, muestra_en_camino
+):
+    with app.app_context():
+        transportista = muestra_en_camino["transportista"]
+        informar_ubicacion(db.session.merge(transportista), "-34.900000", "-57.900000")
+        db.session.commit()
+        nombre = db.session.merge(transportista).nombre_completo
+    administrativo = login_como(roles.ADMINISTRATIVO)
+
+    por_codigo = administrativo.get(f"/seguimiento?q={muestra_en_camino['codigo']}")
+    assert por_codigo.status_code == 200
+    assert nombre in por_codigo.text
+    assert 'id="mapa-seguimiento"' in por_codigo.text
+    assert 'id="ultima-ubicacion"' in por_codigo.text
+
+    por_dni = administrativo.get(f"/seguimiento?q={muestra_en_camino['dni']}")
+    assert nombre in por_dni.text
+
+
+def test_si_el_transportista_no_informo_ubicacion_se_avisa(login_como, muestra_en_camino):
+    pagina = login_como(roles.ADMINISTRATIVO).get(f"/seguimiento?q={muestra_en_camino['codigo']}")
+
+    assert 'id="sin-ubicacion"' in pagina.text
+    assert 'id="mapa-seguimiento"' not in pagina.text
+
+
+def test_si_el_estudio_no_esta_en_camino_se_muestra_su_estado(app, login_como, crear_estudio):
+    with app.app_context():
+        estudio = crear_estudio(EstadoEstudio.LISTO_PARA_RETIRAR)
+        codigo = estudio.codigo
+
+    pagina = login_como(roles.ADMINISTRATIVO).get(f"/seguimiento?q={codigo}")
+
+    assert 'id="no-en-camino"' in pagina.text
+    assert EstadoEstudio.LISTO_PARA_RETIRAR.nombre in pagina.text
+    assert 'id="mapa-seguimiento"' not in pagina.text
+
+
+def test_buscar_un_estudio_que_no_existe(login_como):
+    administrativo = login_como(roles.ADMINISTRATIVO)
+
+    assert 'id="sin-resultado"' in administrativo.get("/seguimiento?q=EX-1900-00001").text
+    assert administrativo.get("/seguimiento").status_code == 200
+
+
+def test_solo_el_administrativo_entra_al_seguimiento(login_como):
+    assert login_como(roles.TRANSPORTISTA).get("/seguimiento").status_code == 403
+    assert login_como(roles.PACIENTE).get("/seguimiento").status_code == 403
