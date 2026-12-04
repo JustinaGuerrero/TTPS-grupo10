@@ -1,23 +1,47 @@
-"""Controlador de los sample sets (E28), del administrativo.
+"""Controlador de los sample sets (E28 y E29), del administrativo.
 
 - GET /sample-sets: los sample sets, del más nuevo al más viejo, con su estado, la cantidad de
   muestras y si tienen un Pompe urgente.
-- GET /sample-sets/<id>: el sample set con sus muestras y el link a su historial de cambios.
+- GET /sample-sets/<id>: el sample set con sus muestras, su autorización ministerial y el link a
+  su historial de cambios.
+- POST /sample-sets/<id>/autorizacion: pide (o vuelve a pedir) la autorización al Ministerio de un
+  sample set Cerrado (E29, G8).
+- GET /sample-sets/<id>/ccb.xlsx y GET /sample-sets/<id>/autorizacion.pdf: descargan el CCB y el
+  PDF de autorización.
 
-Los sample sets se arman solos con la llegada de las muestras (E26): acá solo se consultan. La
-descarga del CCB y de la autorización ministerial es de E29.
+Los sample sets se arman solos con la llegada de las muestras (E26).
 """
 
-from flask import Blueprint, abort, render_template, request
+from io import BytesIO
 
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
+
+from src.core.database import db
+from src.core.estudios import TransicionInvalida
 from src.core.sample_sets import (
     MAXIMO_DE_MUESTRAS,
+    ErrorDeSampleSet,
+    EstadoSampleSet,
     buscar,
     listar,
     muestras_de,
+    solicitar_autorizacion,
     tiene_pompe_urgente,
 )
+from src.core.sample_sets.autorizacion import TIPO_XLSX
 from src.core.usuarios import roles
+from src.integraciones import storage
+from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
 
 bp = Blueprint("sample_sets", __name__, url_prefix="/sample-sets")
@@ -37,13 +61,83 @@ def listado():
 @login_required
 @rol_requerido(roles.ADMINISTRATIVO)
 def detalle(sample_set_id: int):
-    sample_set = buscar(sample_set_id)
-    if sample_set is None:
-        abort(404)
+    sample_set = _sample_set_o_404(sample_set_id)
     return render_template(
         "sample_sets/detalle.html",
         sample_set=sample_set,
         muestras=muestras_de(sample_set),
         pompe_urgente=tiene_pompe_urgente(sample_set),
         maximo=MAXIMO_DE_MUESTRAS,
+        cerrado=sample_set.estado == EstadoSampleSet.CERRADO,
     )
+
+
+@bp.post("/<int:sample_set_id>/autorizacion")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def autorizacion(sample_set_id: int):
+    """E29 y G8: pide la autorización al Ministerio de un sample set Cerrado."""
+    sample_set = _sample_set_o_404(sample_set_id)
+    try:
+        resultado = solicitar_autorizacion(sample_set, g.usuario)
+    except (ErrorDeSampleSet, TransicionInvalida) as error:
+        db.session.rollback()
+        flash(str(error), "error")
+        return redirect(url_for("sample_sets.detalle", sample_set_id=sample_set_id))
+    # Se confirma también cuando falla: el aviso a los administrativos queda guardado.
+    db.session.commit()
+    if resultado.autorizado:
+        flash(
+            f"El Ministerio autorizó el sample set n.° {sample_set_id} ({resultado.numero}): "
+            "ya podés programar el retiro.",
+            "exito",
+        )
+    else:
+        flash(
+            f"No se pudo pedir la autorización: {resultado.error} Probá de nuevo en un rato.",
+            "error",
+        )
+    return redirect(url_for("sample_sets.detalle", sample_set_id=sample_set_id))
+
+
+@bp.get("/<int:sample_set_id>/ccb.xlsx")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def ccb(sample_set_id: int):
+    """E29.4: el CCB que se mandó al Ministerio. Tiene datos de pacientes: solo administrativo."""
+    sample_set = _sample_set_o_404(sample_set_id)
+    return _descargar(
+        sample_set, sample_set.ccb_path, TIPO_XLSX, f"sample-set-{sample_set.id}-ccb.xlsx"
+    )
+
+
+@bp.get("/<int:sample_set_id>/autorizacion.pdf")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def autorizacion_pdf(sample_set_id: int):
+    """E29.4: el PDF de autorización del Ministerio."""
+    sample_set = _sample_set_o_404(sample_set_id)
+    return _descargar(
+        sample_set,
+        sample_set.autorizacion_path,
+        "application/pdf",
+        f"sample-set-{sample_set.id}-autorizacion.pdf",
+    )
+
+
+def _descargar(sample_set, ruta: str | None, tipo: str, nombre: str):
+    if not ruta:
+        abort(404)
+    try:
+        contenido = storage.bajar(ruta)
+    except ErrorDeIntegracion as error:
+        flash(error.mensaje, "error")
+        return redirect(url_for("sample_sets.detalle", sample_set_id=sample_set.id))
+    return send_file(BytesIO(contenido), mimetype=tipo, as_attachment=True, download_name=nombre)
+
+
+def _sample_set_o_404(sample_set_id: int):
+    sample_set = buscar(sample_set_id)
+    if sample_set is None:
+        abort(404)
+    return sample_set

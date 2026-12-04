@@ -25,6 +25,23 @@
     <dd class="col-sm-9">{{ sample_set.creado_en | fecha_hora }}</dd>
     <dt class="col-sm-3">Cerrado</dt>
     <dd class="col-sm-9">{{ sample_set.cerrado_en | fecha_hora if sample_set.cerrado_en else "Todavía en armado" }}</dd>
+    <dt class="col-sm-3">Autorización ministerial</dt>
+    <dd class="col-sm-9" id="autorizacion">
+      {% if sample_set.autorizado_en %}
+        Autorizado {{ sample_set.autorizado_en | fecha_hora }} ·
+        <a href="{{ url_for('sample_sets.autorizacion_pdf', sample_set_id=sample_set.id) }}">Descargar autorización (PDF)</a> ·
+        <a href="{{ url_for('sample_sets.ccb', sample_set_id=sample_set.id) }}">Descargar CCB (Excel)</a>
+      {% elif cerrado %}
+        <span class="text-body-secondary">Todavía no la autorizó el Ministerio de Salud.</span>
+        <form method="post" class="d-inline ms-2"
+              action="{{ url_for('sample_sets.autorizacion', sample_set_id=sample_set.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-primary">Pedir la autorización</button>
+        </form>
+      {% else %}
+        <span class="text-body-secondary">Se pide cuando el sample set se cierra.</span>
+      {% endif %}
+    </dd>
   </dl>
 
   {% if not muestras %}
