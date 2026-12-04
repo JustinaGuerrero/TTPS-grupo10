@@ -6,6 +6,10 @@ dos o tres escenarios. Lo carga en GitHub `scripts/issues-por-escenario.ps1` (ve
 **Estado al 23/11:** 32 escenarios hechos y mergeados en `development`, 17 por hacer. E46 a E49 son
 los requerimientos del 23/11 (`docs/requerimientos-23-11.md`).
 
+**Reparto al 3/12:** Integrante 1 no puede trabajar por ahora, así que le quedan las últimas de
+cada cadena (E12, E31 y E45). E28 y E29 pasan a Integrante 4 y E42 a Integrante 3. Las asigna en
+GitHub `scripts/asignar-issues.ps1`.
+
 | Escenario | Título | Estado | Responsable | PR | Issue |
 |---|---|---|---|---|---|
 | E01 | Registrarse como médico tratante o gerente médico | Hecho | Integrante 2 | #46 | #30 (la de antes) |
@@ -19,7 +23,7 @@ los requerimientos del 23/11 (`docs/requerimientos-23-11.md`).
 | E09 | Registrar familiograma | Hecho | Integrante 2 | #51 | #69 (nueva; antes en #31) |
 | E10 | Dar de alta estudio | Hecho | Integrante 3 | #53 | #32 (la de antes) |
 | E11 | Consultar historial de estudios | Hecho | Integrante 1 | #50 | #26 (la de antes) |
-| E12 | Solicitar reanálisis | **Falta** | Integrante 4 | — | #42 (la de antes) |
+| E12 | Solicitar reanálisis | **Falta** | Integrante 1 | — | #42 (la de antes) |
 | E13 | Emitir presupuesto | Hecho | Integrante 3 | #47 | #27 (la de antes) |
 | E14 | Pagar estudio | Hecho | Integrante 3 | #47 | #70 (nueva; antes en #27) |
 | E15 | Aplicar cupón | Hecho | Integrante 3 | #49 | #33 (la de antes) |
@@ -35,10 +39,10 @@ los requerimientos del 23/11 (`docs/requerimientos-23-11.md`).
 | E25 | Seguir ubicación de la muestra | **Falta** | Integrante 3 | — | #39 (la de antes) |
 | E26 | Registrar llegada al laboratorio central | **Falta** | Integrante 3 | — | #76 (nueva; antes en #39) |
 | E27 | Solicitar nueva extracción | Hecho | Integrante 4 | #59 | #36 (la de antes) |
-| E28 | Armar sample set | **Falta** | Integrante 1 | — | #35 (la de antes) |
-| E29 | Solicitar autorización ministerial | **Falta** | Integrante 1 | — | #77 (nueva; antes en #35) |
+| E28 | Armar sample set | **Falta** | Integrante 4 | — | #35 (la de antes) |
+| E29 | Solicitar autorización ministerial | **Falta** | Integrante 4 | — | #77 (nueva; antes en #35) |
 | E30 | Programar retiro | **Falta** | Integrante 3 | — | #40 (la de antes) |
-| E31 | Despachar sample set | **Falta** | Integrante 3 | — | #78 (nueva; antes en #40) |
+| E31 | Despachar sample set | **Falta** | Integrante 1 | — | #78 (nueva; antes en #40) |
 | E32 | Cargar datos crudos | Hecho | Integrante 4 | #59 | #79 (nueva; antes en #36) |
 | E33 | Tomar estudio | Hecho | Integrante 4 | #59 | #80 (nueva; antes en #36) |
 | E34 | Registrar variante | **Falta** | Integrante 2 | — | #41 (la de antes) |
@@ -49,10 +53,10 @@ los requerimientos del 23/11 (`docs/requerimientos-23-11.md`).
 | E39 | Notificar | **Falta** (la base está hecha; falta el módulo de avisos) | Integrante 3 | #22 (base) | #85 (nueva; antes en #24) |
 | E40 | Consultar chatbot | Hecho | Integrante 1 | #50 | #86 (nueva; antes en #26) |
 | E41 | Registrar operación financiera | Hecho | Integrante 3 | #47 | #87 (nueva; antes en #27) |
-| E42 | Modificar datos del paciente | **Falta** | Integrante 1 | — | #44 (la de antes) |
+| E42 | Modificar datos del paciente | **Falta** | Integrante 3 | — | #44 (la de antes) |
 | E43 | Registrar cambios | Hecho | Integrante 3 | #48 | #43 (la de antes) |
 | E44 | Sugerir patología con el CDSS | **Falta** | Integrante 2 | — | #60 (la de antes) |
-| E45 | Elegir la estrategia del CDSS | **Falta** | Integrante 2 | — | #88 (nueva; antes en #60) |
+| E45 | Elegir la estrategia del CDSS | **Falta** | Integrante 1 | — | #88 (nueva; antes en #60) |
 | E46 | Pagar en cuotas con Mercado Pago | **Falta** | Integrante 2 | — | #90 (nueva; requerimiento del 23/11) |
 | E47 | Consultar cuotas | **Falta** | Integrante 2 | — | #91 (nueva; requerimiento del 23/11) |
 | E48 | Dar acceso a la historia clínica | **Falta** | Integrante 4 | — | #92 (nueva; requerimiento del 23/11) |
