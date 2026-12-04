@@ -1,0 +1,90 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ simbolo }} · {{ analisis.estudio.codigo }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">Gen {{ simbolo }}</h1>
+      <div class="text-body-secondary">
+        Estudio {{ analisis.estudio.codigo }}
+        {% if gen and gen.hallazgo_secundario %} · Hallazgo secundario ({{ gen.condicion }}){% endif %}
+      </div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('bioinformatica.analisis', analisis_id=analisis.id) }}">Volver al análisis</a>
+  </div>
+
+  {% if error_apigen %}
+    <div class="alert alert-danger" id="error-apigen">{{ error_apigen }} Probá de nuevo en un rato.</div>
+  {% else %}
+    <form method="get" class="row g-2 align-items-end mb-3" role="search">
+      <div class="col-sm">
+        <label for="q" class="form-label small mb-1">Buscar por nombre HGVS</label>
+        <input type="search" class="form-control" id="q" name="q" value="{{ texto }}" placeholder="por ejemplo 32-13">
+      </div>
+      <div class="col-sm-auto">
+        <button type="submit" class="btn btn-outline-primary">Buscar</button>
+      </div>
+    </form>
+
+    {% if not pagina.variantes %}
+      <p class="text-body-secondary" id="sin-variantes">
+        Apigen no tiene variantes conocidas {% if texto %}que coincidan con «{{ texto }}» {% endif %}en {{ simbolo }}.
+      </p>
+    {% else %}
+      <div class="card shadow-sm">
+        <div class="table-responsive">
+          <table class="table align-middle mb-0" id="variantes">
+            <caption class="px-3">
+              {{ pagina.desde + 1 }}–{{ pagina.desde + pagina.variantes | length }} de {{ pagina.total }} variante{{ "s" if pagina.total != 1 }}
+            </caption>
+            <thead class="table-light">
+              <tr>
+                <th scope="col">Variante</th>
+                <th scope="col" class="d-none d-md-table-cell">Proteína</th>
+                <th scope="col">Clasificación</th>
+                <th scope="col" class="text-end">Registrar</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for variante in pagina.variantes %}
+                <tr>
+                  <td class="text-break">{{ variante.hgvs_c }}</td>
+                  <td class="d-none d-md-table-cell">{{ variante.proteina or "—" }}</td>
+                  <td>{{ clasificaciones[variante.clasificacion] }}</td>
+                  <td class="text-end">
+                    {% if variante.id in registradas %}
+                      <span class="badge text-bg-success">Registrada</span>
+                    {% else %}
+                      <form method="post" class="d-inline-flex gap-2 align-items-center"
+                            action="{{ url_for('bioinformatica.registrar', analisis_id=analisis.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="variante_id" value="{{ variante.id }}">
+                        <label class="visually-hidden" for="copias-{{ loop.index }}">Copias</label>
+                        <select class="form-select form-select-sm" id="copias-{{ loop.index }}" name="copias">
+                          <option value="1">1 copia</option>
+                          <option value="2">2 (homocigota)</option>
+                        </select>
+                        <button type="submit" class="btn btn-sm btn-primary">Registrar</button>
+                      </form>
+                    {% endif %}
+                  </td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <nav class="d-flex justify-content-between mt-3" aria-label="Páginas de variantes">
+        {% if pagina.desde > 0 %}
+          <a class="btn btn-outline-secondary btn-sm"
+             href="{{ url_for('bioinformatica.gen', analisis_id=analisis.id, gen=simbolo, q=texto or None, desde=[pagina.desde - pagina.limite, 0] | max) }}">Anteriores</a>
+        {% else %}<span></span>{% endif %}
+        {% if pagina.hay_siguiente %}
+          <a class="btn btn-outline-secondary btn-sm"
+             href="{{ url_for('bioinformatica.gen', analisis_id=analisis.id, gen=simbolo, q=texto or None, desde=pagina.desde + pagina.limite) }}">Siguientes</a>
+        {% endif %}
+      </nav>
+    {% endif %}
+  {% endif %}
+{% endblock %}
