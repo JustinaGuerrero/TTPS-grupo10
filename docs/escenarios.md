@@ -912,7 +912,7 @@ Convenciones usadas:
 **Objetivo:** Que cada usuario se entere de lo que tiene pendiente sin depender de llamados telefónicos.
 
 **Contexto:** Ante cada evento del circuito que requiere una acción o informa una novedad.
-- **Restricción:** no se usan WhatsApp ni SMS, por su costo.
+- **Restricción:** no se usan SMS. WhatsApp solo para el recordatorio de turno y la orden del día del transportista (ampliación del 17/11); el resto de los avisos, por mail y en la lista de pendientes.
 
 **Actores:** Sistema, Usuario.
 
@@ -921,7 +921,7 @@ Convenciones usadas:
 **Episodios:**
 
 1. El sistema detecta un evento que requiere avisar a un usuario, por ejemplo un cambio de estado.
-2. El sistema envía una notificación por mail.
+2. El sistema envía una notificación por mail, a través del módulo de avisos.
 3. El sistema publica un aviso en la lista de pendientes del usuario.
 4. El usuario consulta sus avisos y accede a la tarea pendiente.
 
