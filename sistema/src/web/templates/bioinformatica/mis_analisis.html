@@ -4,7 +4,9 @@
 
 {% block content %}
   <h1 class="h3 mb-2">Mis análisis</h1>
-  <p class="text-body-secondary">Los estudios que tomaste y todavía no finalizaste.</p>
+  <p class="text-body-secondary">
+    Los estudios que tomaste y todavía no finalizaste. Entrá a uno para registrar sus variantes.
+  </p>
 
   {% if not analisis %}
     <p class="text-body-secondary" id="sin-analisis">
@@ -27,7 +29,7 @@
             {% for item in analisis %}
               <tr>
                 <td class="text-nowrap">
-                  {{ item.estudio.codigo }}
+                  <a href="{{ url_for('bioinformatica.analisis', analisis_id=item.id) }}">{{ item.estudio.codigo }}</a>
                   {% if item.estudio.pompe_urgente %}<span class="badge text-bg-danger ms-1">Pompe urgente</span>{% endif %}
                 </td>
                 <td>{{ item.genes | map(attribute="gen_simbolo") | join(", ") }}</td>
