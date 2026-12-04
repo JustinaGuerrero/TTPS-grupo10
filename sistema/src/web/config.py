@@ -73,6 +73,9 @@ class Config:
         self.OBRAS_SOCIALES_KEY = os.getenv("OBRAS_SOCIALES_KEY")
         self.OPTIMIZACION_URL = os.getenv("OPTIMIZACION_URL")
         self.OPTIMIZACION_KEY = os.getenv("OPTIMIZACION_KEY")
+        # Ministerio de Salud (E29): autorización de salida del sample set. Borrador provisorio.
+        self.MINISTERIO_URL = os.getenv("MINISTERIO_URL")
+        self.MINISTERIO_KEY = os.getenv("MINISTERIO_KEY")
         # Secreto que Telegram manda en X-Telegram-Bot-Api-Secret-Token al webhook del bot (E22).
         self.TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET")
         self.USE_MOCKS = _bool("USE_MOCKS")
