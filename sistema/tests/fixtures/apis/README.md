@@ -69,3 +69,15 @@ módulo, con datos inventados.
 | `estado_estudio("X")` | `estado_estudio_X.json` | `estado_estudio.json`: `autorizada` con el porcentaje de la lista |
 | `presentar_demanda("X", pdf)` | `presentar_demanda.json` (`demanda_en_curso`) | Error: no hay respuesta simulada |
 | `simular_autorizacion` / `simular_rechazo` | `simular_autorizacion.json` / `simular_rechazo.json` | Error: no hay respuesta simulada |
+
+## Módulo de avisos (`avisos/`)
+
+Contrato en `docs/apis/avisos.md`. Solo se usa con `AVISOS_URL` configurada (vacía en los tests).
+
+| Función | Archivo | Si no hay archivo |
+| --- | --- | --- |
+| `enviar_mail(destinatario, asunto, mensaje, idempotency_key)` | `enviar_mail.json` | Error: no hay respuesta simulada |
+| `enviar_whatsapp(telefono, mensaje, idempotency_key)` (apagado) | `enviar_whatsapp.json` | Error: no hay respuesta simulada |
+
+Para simular una falla, usar `enviar_mail.error.json` o `enviar_whatsapp.error.json` con un status y
+un mensaje, según el formato de arriba.
