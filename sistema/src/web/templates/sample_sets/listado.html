@@ -1,0 +1,60 @@
+{% extends "layout.html" %}
+{% from "macros/paginacion.html" import paginacion %}
+
+{% block title %}Sample sets{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-2">Sample sets</h1>
+  <p class="text-body-secondary">
+    Las muestras que llegan al laboratorio central se juntan en el sample set en armado. Se cierra
+    solo al llegar a {{ maximo }} muestras, o antes si entra un Pompe urgente, y sus estudios pasan a
+    Pendiente de autorización ministerial.
+  </p>
+
+  {% if pagina.total == 0 %}
+    <div class="text-body-secondary py-4" id="sin-sample-sets">
+      Todavía no hay sample sets: se arma el primero cuando llega una muestra al laboratorio central.
+    </div>
+  {% else %}
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0" id="sample-sets">
+          <caption class="px-3">
+            {{ pagina.desde }}–{{ pagina.hasta }} de {{ pagina.total }} sample set{{ "s" if pagina.total != 1 }}
+          </caption>
+          <thead class="table-light">
+            <tr>
+              <th scope="col">N.°</th>
+              <th scope="col">Estado</th>
+              <th scope="col" class="text-end">Muestras</th>
+              <th scope="col" class="d-none d-md-table-cell">Armado desde</th>
+              <th scope="col" class="d-none d-md-table-cell">Cerrado</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in pagina.items %}
+              {% set sample_set = fila.sample_set %}
+              <tr id="sample-set-{{ sample_set.id }}">
+                <td>
+                  <a href="{{ url_for('sample_sets.detalle', sample_set_id=sample_set.id) }}">n.° {{ sample_set.id }}</a>
+                </td>
+                <td>
+                  {{ sample_set.estado.nombre }}
+                  {% if fila.pompe_urgente %}<span class="badge text-bg-danger ms-1">Pompe urgente</span>{% endif %}
+                </td>
+                <td class="text-end">{{ fila.cantidad }} de {{ maximo }}</td>
+                <td class="d-none d-md-table-cell text-nowrap">{{ sample_set.creado_en | fecha_hora }}</td>
+                <td class="d-none d-md-table-cell text-nowrap">
+                  {{ sample_set.cerrado_en | fecha_hora if sample_set.cerrado_en else "—" }}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="mt-3">
+      {{ paginacion(pagina, "sample_sets.listado", {}, "Páginas de sample sets") }}
+    </div>
+  {% endif %}
+{% endblock %}

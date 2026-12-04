@@ -1,0 +1,64 @@
+{% extends "layout.html" %}
+
+{% block title %}Sample set n.° {{ sample_set.id }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">
+        Sample set n.° {{ sample_set.id }}
+        {% if pompe_urgente %}<span class="badge text-bg-danger ms-1 align-middle">Pompe urgente</span>{% endif %}
+      </h1>
+      <div class="text-body-secondary" id="estado">
+        {{ sample_set.estado.nombre }} · {{ muestras | length }} de {{ maximo }} muestras
+      </div>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{{ url_for('sample_sets.listado') }}">Volver</a>
+      <a class="btn btn-outline-secondary"
+         href="{{ url_for('auditoria.historial', entidad='sample_set', entidad_id=sample_set.id) }}">Historial de cambios</a>
+    </div>
+  </div>
+
+  <dl class="row mb-4">
+    <dt class="col-sm-3">Armado desde</dt>
+    <dd class="col-sm-9">{{ sample_set.creado_en | fecha_hora }}</dd>
+    <dt class="col-sm-3">Cerrado</dt>
+    <dd class="col-sm-9">{{ sample_set.cerrado_en | fecha_hora if sample_set.cerrado_en else "Todavía en armado" }}</dd>
+  </dl>
+
+  {% if not muestras %}
+    <p class="text-body-secondary" id="sin-muestras">Todavía no tiene muestras.</p>
+  {% else %}
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0" id="muestras">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">Estudio</th>
+              <th scope="col">Paciente</th>
+              <th scope="col" class="d-none d-md-table-cell">DNI</th>
+              <th scope="col" class="d-none d-md-table-cell">Muestra tomada</th>
+              <th scope="col">Estado del estudio</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for muestra in muestras %}
+              {% set estudio = muestra.estudio %}
+              <tr id="muestra-{{ muestra.id }}">
+                <td class="text-nowrap">
+                  {{ estudio.codigo }}
+                  {% if estudio.pompe_urgente %}<span class="badge text-bg-danger ms-1">Pompe urgente</span>{% endif %}
+                </td>
+                <td>{{ estudio.paciente.usuario.nombre_completo }}</td>
+                <td class="d-none d-md-table-cell">{{ estudio.paciente.dni }}</td>
+                <td class="d-none d-md-table-cell text-nowrap">{{ muestra.tomada_en | fecha_hora }}</td>
+                <td>{{ estudio.estado.nombre }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

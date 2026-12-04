@@ -530,3 +530,30 @@ def crear_orden_del_dia():
         return orden
 
     return _crear
+
+
+@pytest.fixture
+def crear_sample_set():
+    """Fábrica: `crear_sample_set(muestras, estado=...)` agrega un sample set con esas muestras (E28).
+
+    Sin `estado`, queda En armado (hay uno solo en armado a la vez). Cualquier otro estado lleva
+    fecha de cierre. No cambia el estado de los estudios ni pasa por agregar_muestra(). No hace
+    commit. Llamarla dentro de un app_context.
+    """
+    from src.core.calendario import ahora
+    from src.core.sample_sets import EstadoSampleSet, SampleSet
+
+    def _crear(muestras=(), estado: EstadoSampleSet | str = EstadoSampleSet.EN_ARMADO) -> SampleSet:
+        estado = EstadoSampleSet(estado)
+        sample_set = SampleSet(
+            estado=estado,
+            cerrado_en=None if estado is EstadoSampleSet.EN_ARMADO else ahora(),
+        )
+        db.session.add(sample_set)
+        db.session.flush()
+        for muestra in muestras:
+            muestra.sample_set_id = sample_set.id
+        db.session.flush()
+        return sample_set
+
+    return _crear
