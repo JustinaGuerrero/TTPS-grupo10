@@ -66,4 +66,23 @@
       </table>
     </div>
   </div>
+
+  <div class="card shadow-sm mt-4" id="finalizar">
+    <div class="card-body">
+      <h2 class="h5">Finalizar el análisis</h2>
+      <p class="text-body-secondary mb-3">
+        Cuando termines de registrar las variantes, finalizá: el sistema calcula el resultado con
+        Apigen, arma el PDF y les avisa al médico tratante y al paciente. Después no se pueden
+        agregar variantes.
+      </p>
+      <form method="post" action="{{ url_for('bioinformatica.finalizar_analisis', analisis_id=analisis.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="confirmar" name="confirmar" value="1" required>
+          <label class="form-check-label" for="confirmar">Registré todas las variantes que encontré</label>
+        </div>
+        <button type="submit" class="btn btn-danger">Finalizar e informar el resultado</button>
+      </form>
+    </div>
+  </div>
 {% endblock %}
