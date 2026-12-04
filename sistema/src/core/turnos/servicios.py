@@ -228,7 +228,7 @@ def marcar_ausentes(hasta: datetime) -> list[TurnoExtraccion]:
 
 
 def enviar_recordatorios(ahora: datetime | None = None) -> int:
-    """E21: avisa por mail y en la lista de avisos a cada paciente con turno el próximo día hábil.
+    """E21: avisa por mail, por WhatsApp y en la lista de avisos a cada paciente con turno el próximo día hábil.
 
     Corre los días hábiles (tarea programada de src/web/tareas.py): el viernes avisa los turnos
     del lunes. Cada turno recibe un solo recordatorio. Devuelve cuántos mandó.
@@ -262,6 +262,7 @@ def enviar_recordatorios(ahora: datetime | None = None) -> int:
             "extracción y el consentimiento informado firmado.",
             LINK_DE_MI_TURNO,
             estudio=turno.estudio,
+            whatsapp=True,
         )
     return len(marcados)
 

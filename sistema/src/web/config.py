@@ -76,6 +76,13 @@ class Config:
         # Ministerio de Salud (E29): autorización de salida del sample set. Borrador provisorio.
         self.MINISTERIO_URL = os.getenv("MINISTERIO_URL")
         self.MINISTERIO_KEY = os.getenv("MINISTERIO_KEY")
+        # Módulo de avisos (módulo 7, E39): mail y WhatsApp. Borrador provisorio. Sin AVISOS_URL,
+        # los avisos salen por mail SMTP y sin WhatsApp.
+        self.AVISOS_URL = os.getenv("AVISOS_URL")
+        self.AVISOS_KEY = os.getenv("AVISOS_KEY")
+        # El contrato 2.1.0 del módulo solo manda mails: el WhatsApp queda apagado (AVISOS_WHATSAPP=1
+        # lo prende cuando el módulo lo ofrezca).
+        self.AVISOS_WHATSAPP = _bool("AVISOS_WHATSAPP")
         # Secreto que Telegram manda en X-Telegram-Bot-Api-Secret-Token al webhook del bot (E22).
         self.TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET")
         self.USE_MOCKS = _bool("USE_MOCKS")
@@ -112,6 +119,10 @@ class TestingConfig(Config):
         self.MAIL_DEFAULT_SENDER = REMITENTE_DE_PRUEBA
         self.URL_BASE = "http://exoma.test"
         self.USE_MOCKS = True
+        # Sin módulo de avisos aunque el .env de quien corre los tests lo tenga: el mail sale por
+        # SMTP (mail.record_messages()). Los tests del módulo lo configuran a mano.
+        self.AVISOS_URL = None
+        self.AVISOS_WHATSAPP = False
         self.TELEGRAM_WEBHOOK_SECRET = "secreto-del-bot-de-tests"
         # Sesiones en memoria: cada app de test empieza sin sesiones y no deja archivos.
         self.SESSION_CACHELIB = SimpleCache()
