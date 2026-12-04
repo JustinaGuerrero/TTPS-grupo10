@@ -557,3 +557,50 @@ def crear_sample_set():
         return sample_set
 
     return _crear
+
+
+@pytest.fixture
+def crear_medico_tratante(usuario_rapido):
+    """Fábrica (E48): `crear_medico_tratante(apellido=...)` agrega un médico tratante con su
+    matrícula y devuelve su perfil (Medico); el usuario está en `.usuario`.
+
+    Con `activo=False` queda desactivado. No hace commit. Llamarla dentro de un app_context.
+    """
+    numeros = itertools.count(1)
+
+    def _crear(
+        apellido: str | None = None,
+        nombre: str = "Médica",
+        matricula: str | None = None,
+        activo: bool = True,
+    ):
+        numero = next(numeros)
+        usuario = usuario_rapido(roles.MEDICO_TRATANTE)
+        usuario.nombre = nombre
+        usuario.apellido = apellido or f"Tratante {numero}"
+        usuario.activo = activo
+        medico = crear_perfil_medico(usuario, matricula or f"MP-HC-{numero:04d}")
+        db.session.flush()
+        return medico
+
+    return _crear
+
+
+@pytest.fixture
+def crear_acceso_historia_clinica():
+    """Fábrica (E48): `crear_acceso_historia_clinica(paciente, medico)` le da a un médico tratante
+    acceso a la historia clínica del paciente, sin registro de cambios ni aviso.
+
+    `medico` es el perfil (Medico). No hace commit. Llamarla dentro de un app_context.
+    """
+    from src.core.historia_clinica import AccesoHistoriaClinica
+
+    def _crear(paciente: Paciente, medico):
+        acceso = AccesoHistoriaClinica(
+            paciente_id=paciente.id, medico=medico, dado_por_id=paciente.usuario_id
+        )
+        db.session.add(acceso)
+        db.session.flush()
+        return acceso
+
+    return _crear
