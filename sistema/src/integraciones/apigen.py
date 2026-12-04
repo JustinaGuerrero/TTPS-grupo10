@@ -6,6 +6,7 @@ Funciones que usa el sistema:
 - genes_hallazgos_secundarios()               → [GenAcmg(...), ...]         (endpoint 4)
 - variantes_de_gen("GAA", texto="32-13")      → PaginaDeVariantes(...)       (endpoint 5)
 - resultado_diagnostico("POMPE", ["GAA:c…"])  → ResultadoDiagnostico.PORTADOR (endpoint 7)
+- hallazgos_secundarios(["BRCA2:c…"], ["POMPE"]) → [HallazgoSecundario(...)]  (endpoint 8)
 
 Todas lanzan ErrorDeIntegracion (src/integraciones/base.py) con un mensaje para mostrar si
 Apigen no responde, rechaza el pedido o devuelve algo fuera del contrato. Con USE_MOCKS=1
@@ -224,6 +225,54 @@ def resultado_diagnostico(
     try:
         return ResultadoDiagnostico(respuesta.datos)
     except (ValueError, TypeError):
+        raise cliente.formato_inesperado() from None
+
+
+@dataclass(frozen=True)
+class HallazgoSecundario:
+    """Variante patogénica en un gen ACMG que no es de las patologías sospechadas (endpoint 8)."""
+
+    variante: str
+    gen: str
+    hgvs_c: str
+    condicion: str
+    herencia: str
+    copias: int
+
+
+def hallazgos_secundarios(
+    variantes: Iterable[str],
+    excluir_patologias: Iterable[str],
+    *,
+    cliente: ClienteApi | None = None,
+) -> list[HallazgoSecundario]:
+    """Las variantes patogénicas en genes ACMG que se informan como hallazgos secundarios (E35).
+
+    Las variantes van con el gen adelante ("BRCA2:c.5946del"); una homocigota se manda dos
+    veces. `excluir_patologias` son los códigos de las patologías sospechadas: sus genes no se
+    informan como hallazgo. Con USE_MOCKS=1 devuelve hallazgos_secundarios.json entero.
+    """
+    cliente = cliente or cliente_por_defecto()
+    lista = [variante.strip() for variante in variantes if variante and variante.strip()]
+    excluir = [_codigo(patologia) for patologia in excluir_patologias]
+    respuesta = cliente.post(
+        "rpc/hallazgos_secundarios",
+        json={"p_variantes": lista, "p_excluir_patologias": excluir},
+        mock="hallazgos_secundarios",
+    )
+    try:
+        return [
+            HallazgoSecundario(
+                variante=fila["variante"],
+                gen=fila["gen"],
+                hgvs_c=fila["hgvs_c"],
+                condicion=fila["condicion"],
+                herencia=fila["herencia"],
+                copias=int(fila.get("copias") or 1),
+            )
+            for fila in respuesta.datos
+        ]
+    except (KeyError, TypeError, ValueError, AttributeError):
         raise cliente.formato_inesperado() from None
 
 
