@@ -1,0 +1,67 @@
+{% extends "layout.html" %}
+{% from "mapa/_mapa.html" import estilos_del_mapa, mapa, scripts_del_mapa %}
+
+{% block title %}Seguimiento de muestras{% endblock %}
+
+{% block head %}{{ estilos_del_mapa() }}{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-2">Seguimiento de muestras</h1>
+  <p class="text-body-secondary">
+    Buscá el estudio por su código (por ejemplo EX-2026-00042) o por el DNI del paciente para ver
+    dónde está la muestra.
+  </p>
+
+  <form method="get" action="{{ url_for('logistica.seguimiento') }}" class="row g-2 mb-4" role="search">
+    <div class="col-12 col-md-6">
+      <label for="q" class="visually-hidden">Código de estudio o DNI</label>
+      <input type="text" class="form-control" id="q" name="q" value="{{ busqueda }}"
+             placeholder="Código de estudio o DNI" required>
+    </div>
+    <div class="col-auto">
+      <button type="submit" class="btn btn-primary">Buscar</button>
+    </div>
+  </form>
+
+  {% if busqueda %}
+    {% if resultado is none %}
+      <div class="alert alert-warning" id="sin-resultado">
+        No hay un estudio con el código o DNI «{{ busqueda }}».
+      </div>
+    {% else %}
+      {% set estudio = resultado.estudio %}
+      <div class="card shadow-sm mb-3" id="resultado">
+        <div class="card-body">
+          <h2 class="h5 mb-1">Estudio {{ estudio.codigo }}</h2>
+          <p class="mb-1">
+            {{ estudio.paciente.usuario.nombre_completo }} · DNI {{ estudio.paciente.dni }}
+          </p>
+          <p class="mb-0">Estado: <strong>{{ estudio.estado.nombre }}</strong></p>
+        </div>
+      </div>
+
+      {% if not resultado.en_camino %}
+        <div class="alert alert-info" id="no-en-camino">
+          La muestra de este estudio no está en camino al laboratorio: el estudio está en estado
+          «{{ estudio.estado.nombre }}».
+        </div>
+      {% else %}
+        <p id="transportista">
+          La muestra la lleva <strong>{{ resultado.transportista.nombre_completo }}</strong>.
+        </p>
+        {% if resultado.tiene_ubicacion %}
+          <p class="small text-body-secondary" id="ultima-ubicacion">
+            Última ubicación informada: {{ resultado.ubicacion_en | fecha_hora }}.
+          </p>
+          {{ mapa("mapa-seguimiento", puntos) }}
+        {% else %}
+          <div class="alert alert-warning" id="sin-ubicacion">
+            El transportista todavía no informó su ubicación.
+          </div>
+        {% endif %}
+      {% endif %}
+    {% endif %}
+  {% endif %}
+{% endblock %}
+
+{% block scripts %}{{ scripts_del_mapa() }}{% endblock %}
