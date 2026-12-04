@@ -160,6 +160,7 @@ def _crear_orden(
         f"Hoy retirás muestras en {cantidad} de {transportista.provincia.nombre}. Empezá por "
         f"{primero.nombre} ({primero.direccion_completa}) y seguí el orden de la lista.",
         LINK_DE_LA_ORDEN,
+        whatsapp=True,
     )
     return orden
 
