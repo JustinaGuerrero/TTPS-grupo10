@@ -1,0 +1,11 @@
+[
+  {
+    "variante": "BRCA2:c.5946del",
+    "gen": "BRCA2",
+    "hgvs_c": "c.5946del",
+    "clasificacion": "patogenica",
+    "condicion": "Cáncer de mama y ovario hereditario",
+    "herencia": "dominante",
+    "copias": 1
+  }
+]

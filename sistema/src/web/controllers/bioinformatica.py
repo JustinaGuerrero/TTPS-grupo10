@@ -10,8 +10,10 @@ bioinformático.
 - GET /bioinformatica/analisis/<id>/genes/<gen>: las variantes conocidas del gen según Apigen,
   de a 50, con búsqueda por nombre HGVS.
 - POST /bioinformatica/analisis/<id>/variantes: registra la variante encontrada.
+- POST /bioinformatica/analisis/<id>/finalizar: calcula el resultado con Apigen, guarda el PDF,
+  pasa el estudio a Finalizado y avisa al médico y al paciente (E35).
 
-Un análisis que no tomó el bioinformático logueado responde 404. Finalizar el análisis es de E35.
+Un análisis que no tomó el bioinformático logueado responde 404.
 El controlador valida la forma del pedido, llama a core, decide el commit y renderiza.
 """
 
@@ -22,6 +24,7 @@ from src.core.analisis import (
     ErrorDeAnalisis,
     analisis_del_bioinformatico,
     buscar_analisis,
+    finalizar,
     gen_del_analisis,
     genes_del_analisis,
     genes_propios,
@@ -37,6 +40,7 @@ from src.core.estudios import TransicionInvalida
 from src.core.usuarios import roles
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
+from src.web.helpers.pdf import ErrorDePdf, pdf_desde_plantilla
 
 bp = Blueprint("bioinformatica", __name__, url_prefix="/bioinformatica")
 
@@ -171,6 +175,39 @@ def registrar(analisis_id: int):
         "exito",
     )
     return redirect(url_for("bioinformatica.analisis", analisis_id=analisis.id))
+
+
+@bp.post("/analisis/<int:analisis_id>/finalizar")
+@login_required
+@rol_requerido(roles.BIOINFORMATICO)
+def finalizar_analisis(analisis_id: int):
+    """E34.6 y E35: finaliza el análisis e informa el resultado."""
+    analisis = _analisis_o_404(analisis_id)
+    volver = url_for("bioinformatica.analisis", analisis_id=analisis.id)
+    if request.form.get("confirmar") != "1":
+        flash("Confirmá que registraste todas las variantes antes de finalizar.", "error")
+        return redirect(volver)
+    try:
+        informe = finalizar(
+            analisis,
+            g.usuario,
+            lambda informe: pdf_desde_plantilla("pdf/resultado.html", informe=informe),
+        )
+    except (ErrorDeAnalisis, TransicionInvalida, ErrorDePdf) as error:
+        db.session.rollback()
+        flash(str(error), "error")
+        return redirect(volver)
+    except ErrorDeIntegracion as error:
+        db.session.rollback()
+        flash(f"{error.mensaje} El análisis no se finalizó: probá de nuevo en un rato.", "error")
+        return redirect(volver)
+    db.session.commit()
+    flash(
+        f"Finalizaste el estudio {informe.estudio.codigo}: resultado "
+        f"{informe.nombre_de_resultado.lower()}. Ya se les avisó al médico y al paciente.",
+        "exito",
+    )
+    return redirect(url_for("bioinformatica.mis"))
 
 
 def _analisis_o_404(analisis_id: int):

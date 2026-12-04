@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <title>Resultado del estudio {{ informe.estudio.codigo }}</title>
+  <style>
+    @page { size: a4; margin: 2cm; }
+    body { font-family: Helvetica, sans-serif; font-size: 10.5pt; color: #222; }
+    h1 { font-size: 18pt; margin: 0 0 4pt 0; }
+    h2 { font-size: 12pt; margin: 16pt 0 6pt 0; }
+    .subtitulo { color: #666; margin-bottom: 14pt; }
+    .resultado { font-size: 20pt; font-weight: bold; border: 1pt solid #222; padding: 8pt; text-align: center; margin: 10pt 0; }
+    table { width: 100%; margin-bottom: 8pt; }
+    td, th { padding: 3pt 4pt; vertical-align: top; text-align: left; }
+    th { border-bottom: 1pt solid #888; color: #444; }
+    td.etiqueta { width: 30%; color: #555; padding-left: 0; }
+    .nota { color: #555; font-size: 9.5pt; }
+    .pie { margin-top: 24pt; color: #666; font-size: 9pt; }
+  </style>
+</head>
+<body>
+  <h1>Resultado del estudio</h1>
+  <div class="subtitulo">Laboratorio central · Exoma clínico de patologías lisosomales</div>
+
+  <table>
+    <tr><td class="etiqueta">Estudio</td><td><strong>{{ informe.estudio.codigo }}</strong> (análisis n.° {{ informe.analisis.numero }})</td></tr>
+    <tr><td class="etiqueta">Paciente</td><td>{{ informe.estudio.paciente.usuario.nombre_completo }}</td></tr>
+    <tr><td class="etiqueta">DNI</td><td>{{ informe.estudio.paciente.dni }}</td></tr>
+    <tr><td class="etiqueta">Fecha de nacimiento</td><td>{{ informe.estudio.paciente.fecha_nacimiento.strftime("%d/%m/%Y") }}</td></tr>
+    <tr><td class="etiqueta">Médico tratante</td><td>{{ informe.estudio.medico_tratante.usuario.nombre_completo }}</td></tr>
+    <tr><td class="etiqueta">Fecha del resultado</td><td>{{ informe.finalizado_en | fecha_hora }}</td></tr>
+  </table>
+
+  <div class="resultado">{{ informe.nombre_de_resultado }}</div>
+  <p class="nota">
+    Positivo: se confirma el diagnóstico. Portador: una sola variante patogénica en una patología
+    recesiva; la persona no está enferma, pero puede transmitirla. Negativo: no se encontraron
+    variantes patogénicas en los genes estudiados.
+  </p>
+
+  {% if informe.por_patologia or informe.genes_a_mano %}
+    <h2>Resultado por patología</h2>
+    <table>
+      <tr><th>Patología</th><th>Resultado</th></tr>
+      {% for patologia in informe.por_patologia %}
+        <tr><td>{{ patologia.nombre }}</td><td>{{ patologia.nombre_de_resultado }}</td></tr>
+      {% endfor %}
+      {% if informe.genes_a_mano %}
+        <tr>
+          <td>Genes agregados por el médico ({{ informe.genes_a_mano | join(", ") }})</td>
+          <td>{{ "Positivo" if informe.resultado_genes_a_mano.value == "positivo" else "Negativo" }}</td>
+        </tr>
+      {% endif %}
+    </table>
+  {% endif %}
+
+  <h2>Variantes encontradas</h2>
+  {% if informe.variantes %}
+    <table>
+      <tr><th>Gen</th><th>Variante</th><th>Clasificación</th><th>Copias</th></tr>
+      {% for variante in informe.variantes %}
+        <tr>
+          <td>{{ variante.gen_simbolo }}{% if variante.es_hallazgo_secundario %} (hallazgo secundario){% endif %}</td>
+          <td>{{ variante.hgvs_c }}</td>
+          <td>{{ informe.nombres_de_clasificacion[variante.clasificacion] }}</td>
+          <td>{{ variante.copias }}{% if variante.copias == 2 %} (homocigota){% endif %}</td>
+        </tr>
+      {% endfor %}
+    </table>
+  {% else %}
+    <p>No se encontraron variantes en los genes estudiados.</p>
+  {% endif %}
+
+  {% if informe.analisis.evalua_hallazgos_secundarios %}
+    <h2>Hallazgos secundarios</h2>
+    {% if informe.hallazgos %}
+      <table>
+        <tr><th>Gen</th><th>Variante</th><th>Condición</th><th>Herencia</th></tr>
+        {% for hallazgo in informe.hallazgos %}
+          <tr><td>{{ hallazgo.gen }}</td><td>{{ hallazgo.hgvs_c }}</td><td>{{ hallazgo.condicion }}</td><td>{{ hallazgo.herencia }}</td></tr>
+        {% endfor %}
+      </table>
+      <p class="nota">Variantes patogénicas en genes de la lista ACMG que no son de las patologías sospechadas.</p>
+    {% else %}
+      <p>No hay hallazgos secundarios para informar.</p>
+    {% endif %}
+  {% endif %}
+
+  {% if informe.fecha_reevaluacion %}
+    <h2>Reevaluación</h2>
+    <p>
+      No se encontraron variantes patogénicas, pero sí variantes de significado incierto o
+      probablemente patogénicas. Se recomienda reevaluar el estudio a partir del
+      <strong>{{ informe.fecha_reevaluacion.strftime("%d/%m/%Y") }}</strong>.
+    </p>
+  {% endif %}
+
+  <div class="pie">
+    Análisis realizado por {{ informe.bioinformatico.nombre_completo }} · Laboratorio central ·
+    Sistema de exoma clínico
+  </div>
+</body>
+</html>
