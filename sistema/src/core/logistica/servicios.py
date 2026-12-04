@@ -26,6 +26,7 @@ from src.core.logistica.modelos import OrdenDelDia, ParadaOrdenDelDia
 from src.core.muestras.modelos import Muestra
 from src.core.muestras.servicios import centros_con_muestras_listas
 from src.core.notificaciones import notificar
+from src.core.pacientes.modelos import Paciente
 from src.core.provincias import Provincia, listar_provincias
 from src.core.turnos.modelos import TurnoExtraccion
 from src.core.usuarios import listar_activos_por_rol, roles
@@ -292,3 +293,95 @@ def _muestras_listas(centro: CentroExtraccion) -> list[Muestra]:
         .order_by(Muestra.id)
     )
     return list(db.session.scalars(consulta))
+
+
+# --- E25 Seguir la ubicación de la muestra -----------------------------------------------------
+
+
+class ErrorDeUbicacion(ValueError):
+    """No se puede guardar la ubicación; el mensaje es para el transportista."""
+
+
+class SinOrdenEnCurso(ErrorDeUbicacion):
+    """El transportista no tiene una orden de hoy en curso (sin orden, o ya llegó al laboratorio)."""
+
+
+@dataclass
+class UbicacionDeMuestra:
+    """Resultado de ubicar_muestra(): dónde está el estudio buscado (E25.3)."""
+
+    estudio: Estudio
+    # Solo si el estudio está En camino: el transportista que lleva la muestra y su última posición.
+    transportista: Usuario | None = None
+    latitud: Decimal | None = None
+    longitud: Decimal | None = None
+    ubicacion_en: datetime | None = None
+
+    @property
+    def en_camino(self) -> bool:
+        return self.transportista is not None
+
+    @property
+    def tiene_ubicacion(self) -> bool:
+        return self.latitud is not None and self.longitud is not None
+
+
+def informar_ubicacion(
+    usuario: Usuario, latitud: object, longitud: object, ahora: datetime | None = None
+) -> Transportista:
+    """E25.1: guarda la ubicación del transportista (solo la última, sin historial).
+
+    Se acepta solo si tiene una orden de hoy en curso (sin llegada al laboratorio) y si la
+    latitud y la longitud son números válidos. No hace commit.
+    """
+    orden = orden_de_hoy(usuario)
+    if orden is None or orden.llegada_en is not None:
+        raise SinOrdenEnCurso("No tenés una orden del día en curso: no se guarda tu ubicación.")
+    try:
+        lat = Decimal(str(latitud))
+        lon = Decimal(str(longitud))
+    except (ArithmeticError, ValueError):
+        raise ErrorDeUbicacion("La ubicación no es válida.") from None
+    if not (lat.is_finite() and lon.is_finite() and -90 <= lat <= 90 and -180 <= lon <= 180):
+        raise ErrorDeUbicacion("La ubicación no es válida.")
+    perfil = db.session.get(Transportista, usuario.id)
+    perfil.latitud = lat.quantize(Decimal("0.000001"))
+    perfil.longitud = lon.quantize(Decimal("0.000001"))
+    perfil.ubicacion_en = ahora or ahora_en_argentina()
+    db.session.flush()
+    return perfil
+
+
+def ubicar_muestra(busqueda: str) -> UbicacionDeMuestra | None:
+    """E25.2 y E25.3: busca el estudio por código (EX-2026-00042) o por DNI del paciente.
+
+    Si está En camino al laboratorio, identifica al transportista que lleva la muestra y su
+    última ubicación. Devuelve None si no hay un estudio con ese código o DNI.
+    """
+    texto = busqueda.strip()
+    if not texto:
+        return None
+    consulta = (
+        sa.select(Estudio)
+        .join(Paciente, Paciente.id == Estudio.paciente_id)
+        .where(sa.or_(sa.func.upper(Estudio.codigo) == texto.upper(), Paciente.dni == texto))
+    )
+    estudio = db.session.scalars(consulta).first()
+    if estudio is None:
+        return None
+    resultado = UbicacionDeMuestra(estudio=estudio)
+    if estudio.estado != EstadoEstudio.EN_CAMINO_LABORATORIO:
+        return resultado
+    muestra = db.session.scalars(
+        sa.select(Muestra)
+        .where(Muestra.estudio_id == estudio.id, Muestra.orden_del_dia_id.is_not(None))
+        .order_by(Muestra.id.desc())
+    ).first()
+    if muestra is None:
+        return resultado
+    perfil = muestra.orden_del_dia.transportista
+    resultado.transportista = perfil.usuario
+    resultado.latitud = perfil.latitud
+    resultado.longitud = perfil.longitud
+    resultado.ubicacion_en = perfil.ubicacion_en
+    return resultado
