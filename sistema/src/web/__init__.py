@@ -22,6 +22,7 @@ from src.web.controllers import (
     cupones,
     datos_crudos,
     estudios,
+    historia_clinica,
     historial,
     inicio,
     logistica,
@@ -82,6 +83,7 @@ def create_app(env: str | None = None) -> Flask:
     app.register_blueprint(datos_crudos.bp)
     app.register_blueprint(bioinformatica.bp)
     app.register_blueprint(sample_sets.bp)
+    app.register_blueprint(historia_clinica.bp)
     errores.registrar(app)
 
     return app

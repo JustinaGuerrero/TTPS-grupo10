@@ -1,0 +1,75 @@
+{% extends "layout.html" %}
+
+{% block title %}Mi historia clínica{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-1">Mi historia clínica</h1>
+  <p class="text-body-secondary mb-4">
+    La ven, solo para consultarla, tu médico tratante y los médicos a los que les des acceso.
+  </p>
+
+  <div class="card shadow-sm mb-4" id="habilitados">
+    <div class="card-body">
+      <h2 class="h5">Quiénes pueden verla</h2>
+      <ul class="list-group list-group-flush">
+        {% for medico in habilitados %}
+          <li class="list-group-item px-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span>
+              <span class="fw-semibold">{{ medico.nombre }}</span>
+              <span class="small text-body-secondary">· Matrícula {{ medico.matricula }}</span>
+            </span>
+            {% if medico.es_tratante %}
+              <span class="badge text-bg-primary">Tu médico tratante</span>
+            {% else %}
+              <span class="small text-body-secondary">Con acceso desde el {{ medico.desde | fecha_hora }}</span>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+
+  <div class="card shadow-sm" id="dar-acceso">
+    <div class="card-body">
+      <h2 class="h5">Dar acceso a otros médicos</h2>
+      <p class="text-body-secondary">
+        Si te vas a atender con otro médico tratante, buscalo y dale acceso. El acceso no se puede quitar.
+      </p>
+
+      <form method="get" action="{{ url_for('historia_clinica.mia') }}" class="d-flex gap-2 mb-3" role="search" style="max-width: 32rem;">
+        <input type="search" class="form-control" name="q" value="{{ busqueda }}"
+               placeholder="Nombre, apellido o matrícula" aria-label="Buscar médico">
+        <button type="submit" class="btn btn-outline-secondary">Buscar</button>
+      </form>
+
+      {% if not disponibles %}
+        <p class="text-body-secondary mb-0" id="sin-resultados">
+          {% if busqueda %}No hay médicos tratantes para darles acceso que coincidan con «{{ busqueda }}».{% else %}No hay otros médicos tratantes para darles acceso.{% endif %}
+        </p>
+      {% else %}
+        <form method="post" action="{{ url_for('historia_clinica.dar_acceso_a_medicos') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="list-group mb-2" id="medicos" style="max-width: 32rem;">
+            {% for medico in disponibles %}
+              <label class="list-group-item d-flex gap-2 align-items-center">
+                <input class="form-check-input mt-0" type="checkbox" name="medico_id" value="{{ medico.usuario_id }}">
+                <span>
+                  {{ medico.usuario.nombre_completo }}
+                  <span class="small text-body-secondary">· Matrícula {{ medico.matricula }}</span>
+                </span>
+              </label>
+            {% endfor %}
+          </div>
+          {% if disponibles | length >= maximo %}
+            <p class="small text-body-secondary">Se muestran los primeros {{ maximo }}: buscá por nombre o matrícula para encontrar a otro.</p>
+          {% endif %}
+          <div class="form-check my-3">
+            <input class="form-check-input" type="checkbox" id="confirmar" name="confirmar" value="1" required>
+            <label class="form-check-label" for="confirmar">Entiendo que el acceso no se puede quitar</label>
+          </div>
+          <button type="submit" class="btn btn-primary">Dar acceso</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

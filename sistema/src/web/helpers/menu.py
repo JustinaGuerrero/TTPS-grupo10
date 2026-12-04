@@ -26,6 +26,7 @@ MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
         ItemDeMenu("Mi presupuesto", "pagos.mi_presupuesto"),
         ItemDeMenu("Mis cupones", "cupones.mios"),
         ItemDeMenu("Mi turno", "turnos.mio"),
+        ItemDeMenu("Mi historia clínica", "historia_clinica.mia"),
     ],
     roles.MEDICO_TRATANTE: [
         ItemDeMenu("Estudios", "historial.listar"),

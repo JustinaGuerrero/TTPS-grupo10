@@ -58,6 +58,8 @@ erDiagram
     patologias ||--o{ familiar_patologias : "diagnosticada en"
     patologias ||--|{ patologia_sintomas : "se valida con"
     terminos_snomed ||--o{ patologia_sintomas : "codifica"
+    pacientes ||--o{ accesos_historia_clinica : "da acceso"
+    medicos ||--o{ accesos_historia_clinica : "puede ver"
 
     %% Estudio y análisis
     pacientes ||--o| estudios : "estudio"
@@ -410,6 +412,26 @@ Patologías lisosomales con las que ya está diagnosticado el familiar. Un famil
 | patologia_id | bigint | PK, FK → patologias | |
 
 **Escenarios:** E08, E09.
+
+## accesos_historia_clinica
+
+**LEL:** Historia clínica, Médico tratante.
+
+Los médicos tratantes a los que el paciente les dio acceso a su historia clínica (E48, G29). El médico tratante del paciente la ve siempre y no lleva fila. El acceso no se quita, así que no hay fecha de baja. Cada acceso queda además en el registro de cambios del paciente (campo `acceso_historia_clinica`).
+
+| Atributo | Tipo | Clave | Descripción |
+|---|---|---|---|
+| id | bigint | PK | |
+| paciente_id | bigint | FK → pacientes | |
+| medico_id | bigint | FK → medicos | Médico tratante con acceso |
+| dado_por | bigint | FK → usuarios | El usuario del paciente |
+| dado_en | timestamptz | | |
+
+**Restricciones:** único (`paciente_id`, `medico_id`).
+
+**Índices:** `medico_id`, para los pacientes cuya historia clínica ve un médico (E49).
+
+**Escenarios:** E48, E49.
 
 # 4. Estudio y análisis
 
