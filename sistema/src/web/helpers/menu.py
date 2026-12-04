@@ -38,6 +38,7 @@ MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
         ItemDeMenu("Mensajes del bot", "bot.mensajes"),
         ItemDeMenu("Órdenes del día", "logistica.ordenes"),
         ItemDeMenu("Datos crudos", "datos_crudos.listado"),
+        ItemDeMenu("Sample sets", "sample_sets.listado"),
     ],
     roles.BIOINFORMATICO: [
         ItemDeMenu("Para analizar", "bioinformatica.lista_de_pendientes"),

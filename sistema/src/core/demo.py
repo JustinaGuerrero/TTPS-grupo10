@@ -238,12 +238,35 @@ def tomar_analisis_de_demo(estudio: Estudio) -> None:
 DATOS_POR_ESTADO[EstadoEstudio.EN_AREA_BIOINFORMATICA] = cargar_datos_crudos_de_demo
 DATOS_POR_ESTADO[EstadoEstudio.EN_ANALISIS] = tomar_analisis_de_demo
 
+
+def armar_sample_set_de_demo(estudio: Estudio) -> None:
+    """La muestra del estudio queda en un sample set cerrado, solo para ella (E28). No usa
+    agregar_muestra(): el cambio de estado de los estudios lo hace crear_paciente_de_demo()."""
+    from src.core.calendario import ahora
+    from src.core.muestras import Muestra
+    from src.core.sample_sets import EstadoSampleSet, SampleSet
+
+    muestra = db.session.scalars(
+        sa.select(Muestra).where(Muestra.estudio_id == estudio.id).order_by(Muestra.id.desc())
+    ).first()
+    if muestra is None:
+        raise DemoImposible(f"El estudio {estudio.codigo} no tiene muestra.")
+    sample_set = SampleSet(estado=EstadoSampleSet.CERRADO, cerrado_en=ahora())
+    db.session.add(sample_set)
+    db.session.flush()
+    muestra.sample_set_id = sample_set.id
+    db.session.flush()
+
+
+DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL] = armar_sample_set_de_demo
+
 # Estados que no tienen sentido sin filas de un issue posterior, y qué issue las agrega.
 FILAS_DE_OTRO_ISSUE: dict[EstadoEstudio, str] = {
     EstadoEstudio.PENDIENTE_AUTORIZACION: "la cobertura de obra social (#17)",
     EstadoEstudio.TURNO_SACADO: "el turno de extracción (#7)",
     EstadoEstudio.LISTO_PARA_RETIRAR: "la muestra (#8)",
-    EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL: "el sample set (#14)",
+    EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL: "el sample set (#35)",
+    EstadoEstudio.PENDIENTE_ENVIO: "la autorización ministerial (#77)",
 }
 
 

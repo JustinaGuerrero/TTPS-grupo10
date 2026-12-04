@@ -1,6 +1,7 @@
 """Modelo del sample set. Mapea la tabla sample_sets de la migración de E22.
 
-La lógica (armar, cerrar, autorizar, programar el retiro y despachar: E28 a E31) es del issue #14.
+Armar y cerrar el sample set (E28) está en servicios.py; autorizar, programar el retiro y despachar
+(E29 a E31) son de sus issues.
 """
 
 from datetime import datetime
@@ -20,6 +21,20 @@ class EstadoSampleSet(StrEnum):
     PENDIENTE_RETIRO = "pendiente_retiro"
     RETIRO_PROGRAMADO = "retiro_programado"
     DESPACHADO = "despachado"
+
+    @property
+    def nombre(self) -> str:
+        """Cómo se muestra el estado, como lo escribe el LEL."""
+        return NOMBRES_DE_ESTADO[self]
+
+
+NOMBRES_DE_ESTADO = {
+    EstadoSampleSet.EN_ARMADO: "En armado",
+    EstadoSampleSet.CERRADO: "Cerrado",
+    EstadoSampleSet.PENDIENTE_RETIRO: "Pendiente de retiro",
+    EstadoSampleSet.RETIRO_PROGRAMADO: "Retiro programado",
+    EstadoSampleSet.DESPACHADO: "Despachado",
+}
 
 
 class SampleSet(Base):
