@@ -36,7 +36,7 @@ from src.core.analisis.variantes import (
     variantes_registradas,
 )
 
-all = [
+__all__ = [
     "NOMBRES_DE_CLASIFICACION",
     "NOMBRES_DE_RESULTADO",
     "TAMANO_MAXIMO_DE_LOS_DATOS_CRUDOS",
