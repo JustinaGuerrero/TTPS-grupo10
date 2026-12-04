@@ -1,9 +1,13 @@
 """Reglas de las notificaciones (decisión S11, E39).
 
-notificar() guarda el aviso en la lista de pendientes del usuario y le manda el mail. Ninguna
-función hace commit: lo decide quien llama, como en src/core/usuarios.
+notificar() guarda el aviso en la lista de pendientes del usuario y le manda el mail. Algunos
+avisos salen además por WhatsApp. El mail y el WhatsApp salen por el módulo de avisos (módulo 7)
+si AVISOS_URL está configurada; el mail tiene respaldo por SMTP. Ninguna función hace commit: lo
+decide quien llama, como en src/core/usuarios.
 """
 
+import logging
+import re
 from datetime import UTC, datetime
 
 import sqlalchemy as sa
@@ -13,9 +17,13 @@ from src.core.estudios.modelos import Estudio
 from src.core.notificaciones.modelos import Aviso
 from src.core.paginacion import Pagina, paginar
 from src.core.usuarios.modelos import Usuario
+from src.integraciones import avisos as modulo_de_avisos
 from src.integraciones import mail
+from src.integraciones.base import ErrorDeIntegracion
 
 AVISOS_POR_PAGINA = 20
+
+log = logging.getLogger(__name__)
 
 
 def notificar(
@@ -24,8 +32,14 @@ def notificar(
     mensaje: str,
     link: str,
     estudio: Estudio | None = None,
+    whatsapp: bool = False,
 ) -> Aviso:
     """Publica un aviso en la lista de pendientes de `usuario` y le manda el mismo aviso por mail.
+
+    Con `whatsapp=True` también lo manda por WhatsApp, si el usuario tiene teléfono y el módulo
+    de avisos tiene WhatsApp habilitado (AVISOS_WHATSAPP). Solo lo usan el recordatorio de turno y la orden del
+    día del transportista; el WhatsApp no tiene respaldo: si no sale, no sale, y el aviso queda
+    con whatsapp_enviado_en nulo.
 
     `link` es la ruta de la tarea pendiente dentro del sistema (por ejemplo, la de url_for()); el
     mail lleva el link absoluto. Si el mail no sale, el aviso se guarda igual con
@@ -54,8 +68,10 @@ def notificar(
     db.session.add(aviso)
     db.session.flush()
 
-    if mail.enviar(usuario.email, asunto, _cuerpo_del_mail(usuario, mensaje, link)):
+    if _mandar_mail(aviso, usuario, asunto, mensaje, link):
         aviso.mail_enviado_en = datetime.now(UTC)
+    if whatsapp and _mandar_whatsapp(aviso, usuario, asunto, mensaje, link):
+        aviso.whatsapp_enviado_en = datetime.now(UTC)
     return aviso
 
 
@@ -86,6 +102,41 @@ def marcar_leido(aviso_id: int, usuario: Usuario) -> Aviso | None:
     if aviso.leida_en is None:
         aviso.leida_en = datetime.now(UTC)
     return aviso
+
+
+def _mandar_mail(aviso: Aviso, usuario: Usuario, asunto: str, mensaje: str, link: str) -> bool:
+    """Manda el mail por el módulo de avisos; si no está configurado o falla, por SMTP."""
+    cuerpo = _cuerpo_del_mail(usuario, mensaje, link)
+    if modulo_de_avisos.configurado():
+        try:
+            modulo_de_avisos.enviar_mail(
+                usuario.email,
+                asunto,
+                cuerpo,
+                idempotency_key=f"aviso-{aviso.id}",
+                referencia=f"AVISO-{aviso.id}",
+            )
+        except ErrorDeIntegracion as error:
+            log.warning("El módulo de avisos no mandó el mail «%s»: %s", asunto, error.mensaje)
+        else:
+            return True
+    return mail.enviar(usuario.email, asunto, cuerpo)
+
+
+def _mandar_whatsapp(aviso: Aviso, usuario: Usuario, asunto: str, mensaje: str, link: str) -> bool:
+    """Manda el WhatsApp por el módulo de avisos. Sin respaldo: devuelve False si no sale."""
+    telefono = re.sub(r"[^\d+]", "", usuario.telefono or "")
+    if not telefono or not modulo_de_avisos.whatsapp_disponible():
+        return False
+    texto = f"{asunto}: {mensaje}\nVer en el sistema: {mail.url_absoluta(link)}"
+    try:
+        modulo_de_avisos.enviar_whatsapp(
+            telefono, texto, idempotency_key=f"aviso-{aviso.id}-whatsapp"
+        )
+    except ErrorDeIntegracion as error:
+        log.warning("El módulo de avisos no mandó el WhatsApp «%s»: %s", asunto, error.mensaje)
+        return False
+    return True
 
 
 def _cuerpo_del_mail(usuario: Usuario, mensaje: str, link: str) -> str:
