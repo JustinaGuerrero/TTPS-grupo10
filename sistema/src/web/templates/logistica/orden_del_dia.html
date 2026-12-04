@@ -71,3 +71,33 @@
     </ol>
   {% endif %}
 {% endblock %}
+
+{% block scripts %}
+  {% if informa_ubicacion %}
+    {# E25.1: mientras la orden está en curso, el celular informa su ubicación cada 2 minutos. #}
+    <script>
+      (function () {
+        if (!("geolocation" in navigator)) return;
+        var CADA_DOS_MINUTOS = 2 * 60 * 1000;
+        var url = {{ url_for("logistica.informar_mi_ubicacion") | tojson }};
+        var token = {{ csrf_token() | tojson }};
+
+        function informar() {
+          navigator.geolocation.getCurrentPosition(function (posicion) {
+            fetch(url, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-CSRFToken": token },
+              body: JSON.stringify({
+                latitud: posicion.coords.latitude,
+                longitud: posicion.coords.longitude,
+              }),
+            }).catch(function () {});
+          }, function () {}, { enableHighAccuracy: true, maximumAge: 60000, timeout: 20000 });
+        }
+
+        informar();
+        setInterval(informar, CADA_DOS_MINUTOS);
+      })();
+    </script>
+  {% endif %}
+{% endblock %}
