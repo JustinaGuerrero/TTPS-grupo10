@@ -242,6 +242,7 @@ DATOS_POR_ESTADO[EstadoEstudio.EN_ANALISIS] = tomar_analisis_de_demo
 def armar_sample_set_de_demo(estudio: Estudio) -> None:
     """La muestra del estudio queda en un sample set cerrado, solo para ella (E28). No usa
     agregar_muestra(): el cambio de estado de los estudios lo hace crear_paciente_de_demo()."""
+    from src.core.auditoria import Accion, Entidad, registrar
     from src.core.calendario import ahora
     from src.core.muestras import Muestra
     from src.core.sample_sets import EstadoSampleSet, SampleSet
@@ -256,6 +257,14 @@ def armar_sample_set_de_demo(estudio: Estudio) -> None:
     db.session.flush()
     muestra.sample_set_id = sample_set.id
     db.session.flush()
+    registrar(
+        Entidad.SAMPLE_SET,
+        sample_set.id,
+        None,
+        Accion.ALTA,
+        {"estado": (None, EstadoSampleSet.CERRADO.nombre), "muestras": (None, 1)},
+        detalle="Sample set de demo (flask demo).",
+    )
 
 
 DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL] = armar_sample_set_de_demo

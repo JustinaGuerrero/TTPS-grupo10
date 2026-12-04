@@ -354,3 +354,4 @@ def test_flask_demo_en_pendiente_de_autorizacion_ministerial_deja_un_sample_set_
         ).one()
         assert muestra.estudio.estado == EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL
         assert muestra.sample_set.estado == EstadoSampleSet.CERRADO
+        assert _registros(muestra.sample_set)
