@@ -11,9 +11,20 @@
     Pendiente de autorización ministerial.
   </p>
 
+  <div class="mb-3 d-flex flex-wrap gap-2" id="filtros">
+    <a class="btn btn-sm {{ 'btn-outline-secondary' if estado else 'btn-secondary' }}"
+       href="{{ url_for('sample_sets.listado') }}">Todos</a>
+    <a class="btn btn-sm {{ 'btn-primary' if estado == pendiente_retiro else 'btn-outline-primary' }}"
+       href="{{ url_for('sample_sets.listado', estado=pendiente_retiro.value) }}">Pendientes de retiro</a>
+  </div>
+
   {% if pagina.total == 0 %}
     <div class="text-body-secondary py-4" id="sin-sample-sets">
-      Todavía no hay sample sets: se arma el primero cuando llega una muestra al laboratorio central.
+      {% if estado %}
+        No hay sample sets en estado {{ estado.nombre }}.
+      {% else %}
+        Todavía no hay sample sets: se arma el primero cuando llega una muestra al laboratorio central.
+      {% endif %}
     </div>
   {% else %}
     <div class="card shadow-sm">
@@ -54,7 +65,7 @@
       </div>
     </div>
     <div class="mt-3">
-      {{ paginacion(pagina, "sample_sets.listado", {}, "Páginas de sample sets") }}
+      {{ paginacion(pagina, "sample_sets.listado", {"estado": estado.value} if estado else {}, "Páginas de sample sets") }}
     </div>
   {% endif %}
 {% endblock %}
