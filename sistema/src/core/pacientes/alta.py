@@ -172,18 +172,7 @@ def dar_de_alta(datos: DatosDeAlta, medico: Usuario) -> AltaDePaciente:
             for familiar_datos, diagnosticos in zip(
                 datos.familiares, patologias_familiares, strict=True
             ):
-                familiar = Familiar(
-                    paciente=paciente,
-                    parentesco=familiar_datos.parentesco,
-                    nombre=familiar_datos.nombre,
-                    dni=familiar_datos.dni or None,
-                )
-                db.session.add(familiar)
-                for codigo, termino in familiar_datos.sintomas:
-                    guardar_termino(codigo, termino, SINTOMA)
-                    familiar.sintomas.append(FamiliarSintoma(termino_codigo=codigo))
-                for patologia in diagnosticos:
-                    familiar.patologias.append(FamiliarPatologia(patologia=patologia))
+                crear_familiar(paciente, familiar_datos, diagnosticos)
 
             db.session.flush()
             vincular_familiares(paciente, medico)
@@ -219,19 +208,14 @@ def dar_de_alta(datos: DatosDeAlta, medico: Usuario) -> AltaDePaciente:
                     paciente.id,
                     medico,
                     Accion.ALTA,
-                    _cambios_de_familiar(familiar),
+                    cambios_de_familiar(familiar),
                 )
             db.session.flush()
     except IntegrityError as error:
-        campo = _campo_de_restriccion(error)
-        if campo is None:
+        duplicado = error_de_duplicado(error)
+        if duplicado is None:
             raise
-        mensaje = (
-            "Ya hay un paciente con ese DNI."
-            if campo == "dni"
-            else "Ya hay un usuario con ese mail."
-        )
-        raise ErrorDeValidacion({campo: mensaje}) from error
+        raise duplicado from error
 
     return AltaDePaciente(paciente, contrasena)
 
@@ -240,15 +224,55 @@ def _validar(
     datos: DatosDeAlta, medico: Usuario
 ) -> tuple[dict[str, str], date | None, list[Patologia], list[list[Patologia]]]:
     errores: dict[str, str] = {}
-    fecha = _fecha(datos.fecha_nacimiento)
     patologias = _buscar_patologias_activas(datos.patologias)
     patologias_familiares: list[list[Patologia]] = []
 
     if not medico.tiene_rol(roles.MEDICO_TRATANTE):
         errores["medico"] = "Solo el médico tratante puede dar de alta a un paciente."
+    fecha = validar_datos_personales(datos, errores)
+    if datos.tipo_sospecha not in ("clinica", "familiar"):
+        errores["tipo_sospecha"] = "Elegí el tipo de sospecha."
+    if not datos.resumen_historia_clinica.strip():
+        errores["resumen_historia_clinica"] = "Completá el resumen de historia clínica."
+    if not datos.patologias:
+        errores["patologia"] = "Elegí al menos una patología activa."
+    elif len(patologias) != len(datos.patologias):
+        errores["patologia"] = "Elegí patologías activas válidas."
+    sintomas = _validar_terminos(datos.sintomas, "sintomas", errores)
+
+    for indice, familiar in enumerate(datos.familiares):
+        patologias_familiares.append(validar_familiar(familiar, indice, errores))
+
+    patologias_de_familiares = {
+        patologia.codigo_apigen for lista in patologias_familiares for patologia in lista
+    }
+    if not errores and datos.tipo_sospecha in ("clinica", "familiar"):
+        resultado = validar_diagnostico_presuntivo(
+            (codigo for codigo, _ in sintomas),
+            [patologia.como_sospechada() for patologia in patologias],
+            datos.tipo_sospecha,
+            patologias_de_familiares,
+        )
+        if not resultado.acepta:
+            errores["diagnostico_presuntivo"] = " ".join(
+                f"{i.patologia}: {i.falta}." for i in resultado.inconsistencias
+            )
+    return errores, fecha, patologias, patologias_familiares
+
+
+def validar_datos_personales(
+    datos: object, errores: dict[str, str], paciente: Paciente | None = None
+) -> date | None:
+    """Valida DNI, nombre, apellido, fecha de nacimiento, teléfono y mail como en el alta (E06).
+
+    `datos` es cualquier objeto con esos seis campos como texto (DatosDeAlta, DatosDePaciente).
+    Agrega los problemas a `errores` y devuelve la fecha ya convertida, o None si no es válida.
+    Con `paciente` (E42) el DNI y el mail del propio paciente no cuentan como repetidos.
+    """
+    fecha = _fecha(datos.fecha_nacimiento)
     if not DNI_VALIDO.fullmatch(datos.dni):
         errores["dni"] = "Ingresá un DNI de 7 u 8 números, sin puntos."
-    elif db.session.scalar(sa.select(Paciente.id).where(Paciente.dni == datos.dni)):
+    elif db.session.scalar(_pacientes_con_dni(datos.dni, paciente)):
         errores["dni"] = "Ya hay un paciente con ese DNI."
     for campo, valor in (("nombre", datos.nombre), ("apellido", datos.apellido)):
         if not valor:
@@ -273,46 +297,57 @@ def _validar(
         or not PATRON_EMAIL.fullmatch(datos.email)
     ):
         errores["email"] = "Ingresá un mail válido."
-    elif buscar_por_email(datos.email) is not None:
+    elif _mail_de_otro_usuario(datos.email, paciente):
         errores["email"] = "Ya hay un usuario con ese mail."
-    if datos.tipo_sospecha not in ("clinica", "familiar"):
-        errores["tipo_sospecha"] = "Elegí el tipo de sospecha."
-    if not datos.resumen_historia_clinica.strip():
-        errores["resumen_historia_clinica"] = "Completá el resumen de historia clínica."
-    if not datos.patologias:
-        errores["patologia"] = "Elegí al menos una patología activa."
-    elif len(patologias) != len(datos.patologias):
-        errores["patologia"] = "Elegí patologías activas válidas."
-    sintomas = _validar_terminos(datos.sintomas, "sintomas", errores)
+    return fecha
 
-    for indice, familiar in enumerate(datos.familiares):
-        diagnosticos = _buscar_patologias(familiar.patologias)
-        patologias_familiares.append(diagnosticos)
-        if familiar.parentesco not in PARENTESCOS:
-            errores[f"familiar_{indice}_parentesco"] = "Elegí un parentesco válido."
-        if not familiar.nombre:
-            errores[f"familiar_{indice}_nombre"] = "Completá el nombre del familiar."
-        if familiar.dni and not DNI_VALIDO.fullmatch(familiar.dni):
-            errores[f"familiar_{indice}_dni"] = "El DNI debe tener 7 u 8 números, sin puntos."
-        if len(diagnosticos) != len(familiar.patologias):
-            errores[f"familiar_{indice}_patologias"] = "Elegí patologías válidas."
-        _validar_terminos(familiar.sintomas, f"familiar_{indice}_sintomas", errores)
 
-    patologias_de_familiares = {
-        patologia.codigo_apigen for lista in patologias_familiares for patologia in lista
-    }
-    if not errores and datos.tipo_sospecha in ("clinica", "familiar"):
-        resultado = validar_diagnostico_presuntivo(
-            (codigo for codigo, _ in sintomas),
-            [patologia.como_sospechada() for patologia in patologias],
-            datos.tipo_sospecha,
-            patologias_de_familiares,
-        )
-        if not resultado.acepta:
-            errores["diagnostico_presuntivo"] = " ".join(
-                f"{i.patologia}: {i.falta}." for i in resultado.inconsistencias
-            )
-    return errores, fecha, patologias, patologias_familiares
+def validar_familiar(
+    familiar: DatosDeFamiliar, indice: int, errores: dict[str, str]
+) -> list[Patologia]:
+    """Valida un familiar como en E09 y devuelve sus patologías. Los errores llevan su índice."""
+    diagnosticos = _buscar_patologias(familiar.patologias)
+    if familiar.parentesco not in PARENTESCOS:
+        errores[f"familiar_{indice}_parentesco"] = "Elegí un parentesco válido."
+    if not familiar.nombre:
+        errores[f"familiar_{indice}_nombre"] = "Completá el nombre del familiar."
+    if familiar.dni and not DNI_VALIDO.fullmatch(familiar.dni):
+        errores[f"familiar_{indice}_dni"] = "El DNI debe tener 7 u 8 números, sin puntos."
+    if len(diagnosticos) != len(familiar.patologias):
+        errores[f"familiar_{indice}_patologias"] = "Elegí patologías válidas."
+    _validar_terminos(familiar.sintomas, f"familiar_{indice}_sintomas", errores)
+    return diagnosticos
+
+
+def crear_familiar(
+    paciente: Paciente, datos: DatosDeFamiliar, diagnosticos: list[Patologia]
+) -> Familiar:
+    """Agrega el familiar con sus síntomas y diagnósticos a la sesión. No hace commit."""
+    familiar = Familiar(
+        paciente=paciente,
+        parentesco=datos.parentesco,
+        nombre=datos.nombre,
+        dni=datos.dni or None,
+    )
+    db.session.add(familiar)
+    for codigo, termino in datos.sintomas:
+        guardar_termino(codigo, termino, SINTOMA)
+        familiar.sintomas.append(FamiliarSintoma(termino_codigo=codigo))
+    for patologia in diagnosticos:
+        familiar.patologias.append(FamiliarPatologia(patologia=patologia))
+    return familiar
+
+
+def _pacientes_con_dni(dni: str, excepto: Paciente | None):
+    consulta = sa.select(Paciente.id).where(Paciente.dni == dni)
+    if excepto is not None:
+        consulta = consulta.where(Paciente.id != excepto.id)
+    return consulta
+
+
+def _mail_de_otro_usuario(email: str, paciente: Paciente | None) -> bool:
+    usuario = buscar_por_email(email)
+    return usuario is not None and (paciente is None or usuario.id != paciente.usuario_id)
 
 
 def _buscar_patologias(codigos: tuple[str, ...]) -> list[Patologia]:
@@ -366,7 +401,7 @@ def _fecha(valor: str) -> date | None:
         return None
 
 
-def _cambios_de_familiar(familiar: Familiar) -> dict[str, tuple[object, object]]:
+def cambios_de_familiar(familiar: Familiar) -> dict[str, tuple[object, object]]:
     prefijo = f"familiar[{familiar.id}]"
     return {
         f"{prefijo}.parentesco": (None, familiar.parentesco),
@@ -384,10 +419,13 @@ def _cambios_de_familiar(familiar: Familiar) -> dict[str, tuple[object, object]]
     }
 
 
-def _campo_de_restriccion(error: IntegrityError) -> str | None:
+def error_de_duplicado(error: IntegrityError) -> ErrorDeValidacion | None:
+    """El error de validación de un DNI o un mail repetido que se coló entre la validación y el
+    guardado (dos pedidos a la vez), o None si la falla de integridad es otra."""
     diagnostico = getattr(error.orig, "diag", None)
     restriccion = getattr(diagnostico, "constraint_name", None)
-    return {
-        "pacientes_dni_key": "dni",
-        "usuarios_email_unico": "email",
-    }.get(restriccion)
+    if restriccion == "pacientes_dni_key":
+        return ErrorDeValidacion({"dni": "Ya hay un paciente con ese DNI."})
+    if restriccion == "usuarios_email_unico":
+        return ErrorDeValidacion({"email": "Ya hay un usuario con ese mail."})
+    return None

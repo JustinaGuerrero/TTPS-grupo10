@@ -59,6 +59,7 @@ Convenciones usadas:
 | E39 | Notificar | Sistema |
 | E40 | Consultar chatbot | Paciente |
 | E41 | Registrar operación financiera | Sistema |
+| E42 | Modificar datos del paciente | Médico tratante |
 | E43 | Registrar cambios | Sistema |
 | E46 | Pagar en cuotas con Mercado Pago | Paciente |
 | E47 | Consultar cuotas | Administrativo |
@@ -962,6 +963,28 @@ Convenciones usadas:
 2. El sistema registra el descuento aplicado con cada cupón de descuento.
 3. El sistema registra el importe que cubre la obra social al autorizarse la cobertura.
 4. El sistema conserva los registros para consultar la caja y la deuda por obra social y por paciente.
+
+## E42 · Modificar datos del paciente
+
+**Título:** Modificar datos del paciente.
+
+**Objetivo:** Que el médico tratante corrija los datos de un paciente, por ejemplo una fecha de nacimiento mal escrita, y actualice sus familiares después del alta.
+
+**Contexto:** Sitio del sistema, desde computadora o celular, con el paciente ya dado de alta.
+- **Precondición:** el paciente es del médico tratante.
+- **Restricción:** solo se corrigen nombre, apellido, fecha de nacimiento, teléfono, mail y DNI; no cambia el estado del estudio ni se recalcula si el Pompe es urgente.
+
+**Actores:** Médico tratante, Sistema.
+
+**Recursos:** Paciente, Familiar, Familiograma, API de familiograma, Registro de cambios.
+
+**Episodios:**
+
+1. El médico tratante abre los datos de uno de sus pacientes y modifica su nombre, apellido, fecha de nacimiento, teléfono, mail o DNI.
+2. El sistema valida los datos como en DAR DE ALTA PACIENTE y guarda los cambios.
+3. El médico tratante agrega o quita un familiar del paciente, con sus síntomas y diagnósticos como en REGISTRAR FAMILIOGRAMA.
+4. Si cambian los familiares, el sistema vincula los que ya son pacientes y vuelve a pedir el familiograma a la API de familiograma.
+5. El sistema realiza REGISTRAR CAMBIOS con cada cambio y el médico tratante lo ve en el historial de cambios del paciente.
 
 ## E43 · Registrar cambios
 
