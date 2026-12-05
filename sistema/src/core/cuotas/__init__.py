@@ -1,6 +1,12 @@
-"""Pagar en cuotas con Mercado Pago (E46, G24 a G28). E47 Consultar cuotas agrega acá sus
-funciones del administrativo."""
+"""Pagar en cuotas con Mercado Pago (E46, G24 a G28) y consultar las cuotas (E47)."""
 
+from src.core.cuotas.consultas import (
+    PLANES_POR_PAGINA,
+    FilaDePlan,
+    buscar_plan,
+    crear_plan_de_demo,
+    listar_planes,
+)
 from src.core.cuotas.modelos import CANTIDADES_DE_CUOTAS, Cuota, EstadoCuota, PlanDePago
 from src.core.cuotas.servicios import (
     ConsultaDePagos,
@@ -9,6 +15,7 @@ from src.core.cuotas.servicios import (
     ResumenDePlan,
     armar_plan,
     buscar_cuota,
+    confirmar_con,
     confirmar_pago,
     consultar_pagos,
     dividir,
@@ -23,20 +30,26 @@ from src.core.cuotas.servicios import (
 
 __all__ = [
     "CANTIDADES_DE_CUOTAS",
+    "PLANES_POR_PAGINA",
     "ConsultaDePagos",
     "Cuota",
     "ErrorDeCuotas",
     "EstadoCuota",
+    "FilaDePlan",
     "PlanDePago",
     "ResultadoDePago",
     "ResumenDePlan",
     "armar_plan",
     "buscar_cuota",
+    "buscar_plan",
+    "confirmar_con",
     "confirmar_pago",
     "consultar_pagos",
+    "crear_plan_de_demo",
     "dividir",
     "estado",
     "iniciar_pago",
+    "listar_planes",
     "pesos",
     "plan_de",
     "proxima_a_pagar",

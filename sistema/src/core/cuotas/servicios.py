@@ -264,7 +264,7 @@ def confirmar_pago(
             False, f"La cuota {cuota.numero} ya estaba pagada: este pago no se registró."
         )
     pago_mp = mercadopago.buscar_pago(id_de_pago)
-    return _confirmar_con(cuota, pago_mp, usuario, ahora)
+    return confirmar_con(cuota, pago_mp, usuario, ahora)
 
 
 def consultar_pagos() -> ConsultaDePagos:
@@ -281,7 +281,7 @@ def consultar_pagos() -> ConsultaDePagos:
         try:
             with db.session.begin_nested():
                 for pago_mp in mercadopago.pagos_de(cuota.referencia):
-                    if pago_mp.aprobado and _confirmar_con(cuota, pago_mp, None, None).registrado:
+                    if pago_mp.aprobado and confirmar_con(cuota, pago_mp).registrado:
                         consulta.confirmadas += 1
                         break
         except (ErrorDeIntegracion, ErrorDePago, TransicionInvalida) as error:
@@ -310,9 +310,16 @@ def _motivo_de_rechazo(pago_mp: PagoMercadoPago, cuota: Cuota) -> str | None:
     return None
 
 
-def _confirmar_con(
-    cuota: Cuota, pago_mp: PagoMercadoPago, usuario: Usuario | None, ahora: datetime | None
+def confirmar_con(
+    cuota: Cuota,
+    pago_mp: PagoMercadoPago,
+    usuario: Usuario | None = None,
+    ahora: datetime | None = None,
 ) -> ResultadoDePago:
+    """Confirma la cuota con un pago ya consultado a Mercado Pago (la tarea y la demo lo usan).
+
+    Las mismas reglas que confirmar_pago() (G27). No hace commit.
+    """
     motivo = _motivo_de_rechazo(pago_mp, cuota)
     if motivo is not None:
         return ResultadoDePago(False, motivo)
