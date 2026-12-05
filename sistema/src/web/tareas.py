@@ -25,6 +25,7 @@ from flask import Flask
 
 from src.core.calendario import ZONA_HORARIA
 from src.core.coberturas import consultar_respuestas
+from src.core.cuotas import consultar_pagos
 from src.core.database import db
 from src.core.logistica.servicios import generar_ordenes
 from src.core.muestras import procesar_inasistencias
@@ -52,6 +53,8 @@ TAREAS: list[Tarea] = [
     Tarea("ordenes_del_dia", generar_ordenes, {"day_of_week": "mon-fri", "hour": 7}),
     # G22: cada 30 minutos, las respuestas que las obras sociales cargaron en su módulo.
     Tarea("respuestas_obras_sociales", consultar_respuestas, {"minute": "*/30"}),
+    # G27: cada 30 minutos, los pagos de Mercado Pago de las cuotas que no volvieron del checkout.
+    Tarea("pagos_mercado_pago", consultar_pagos, {"minute": "*/30"}),
 ]
 
 _planificador: BackgroundScheduler | None = None
