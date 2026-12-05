@@ -77,7 +77,6 @@ Contrato en `docs/apis/avisos.md`. Solo se usa con `AVISOS_URL` configurada (vac
 | Función | Archivo | Si no hay archivo |
 | --- | --- | --- |
 | `enviar_mail(destinatario, asunto, mensaje, idempotency_key)` | `enviar_mail.json` | Error: no hay respuesta simulada |
-| `enviar_whatsapp(telefono, mensaje, idempotency_key)` (apagado) | `enviar_whatsapp.json` | Error: no hay respuesta simulada |
 
-Para simular una falla, usar `enviar_mail.error.json` o `enviar_whatsapp.error.json` con un status y
-un mensaje, según el formato de arriba.
+Para simular una falla, usar `enviar_mail.error.json` con un status y un mensaje, según el formato
+de arriba.

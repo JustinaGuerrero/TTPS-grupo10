@@ -7,16 +7,16 @@ aviso y quiere decir «recibido», no «enviado». El sistema no consulta despu�
 Funciones que usa el sistema:
 
 - enviar_mail(destinatario, asunto, mensaje, idempotency_key, referencia=None) → id del aviso
-- enviar_whatsapp(telefono, mensaje) → id del aviso (el contrato 2.1.0 solo admite email: queda
-  detrás de AVISOS_WHATSAPP, apagada por defecto)
 
-Lanzan ErrorDeIntegracion (src/integraciones/base.py) con un mensaje legible si el módulo no
-responde o rechaza el pedido. Con USE_MOCKS=1 responden con
-tests/fixtures/apis/avisos/enviar_mail.json y enviar_whatsapp.json.
+Lanza ErrorDeIntegracion (src/integraciones/base.py) con un mensaje legible si el módulo no
+responde o rechaza el pedido. Con USE_MOCKS=1 responde con
+tests/fixtures/apis/avisos/enviar_mail.json.
 
 El módulo se usa solo si AVISOS_URL está configurada (configurado()): sin ella, notificar()
-manda el mail por SMTP (src/integraciones/mail.py) y no manda WhatsApp. Si no se pasa
-`cliente=`, se arma con AVISOS_URL, AVISOS_KEY y USE_MOCKS. La clave va en el header X-API-Key.
+manda el mail por SMTP (src/integraciones/mail.py). Si no se pasa `cliente=`, se arma con
+AVISOS_URL, AVISOS_KEY y USE_MOCKS. La clave va en el header X-API-Key.
+
+Solo mail: el sistema no manda avisos por WhatsApp, Telegram ni SMS (restricción de E39).
 """
 
 from flask import current_app
@@ -31,15 +31,6 @@ LARGO_MAXIMO_DEL_MENSAJE = 10_000
 def configurado() -> bool:
     """True si hay una URL del módulo de avisos: sin ella todo sale por SMTP."""
     return bool(current_app.config.get("AVISOS_URL"))
-
-
-def whatsapp_disponible() -> bool:
-    """True si el módulo está configurado y AVISOS_WHATSAPP lo habilita.
-
-    El contrato 2.1.0 del grupo 07 solo admite el canal email: el WhatsApp queda apagado hasta
-    que el módulo lo ofrezca.
-    """
-    return configurado() and bool(current_app.config.get("AVISOS_WHATSAPP"))
 
 
 def cliente_por_defecto() -> ClienteApi:
@@ -77,21 +68,6 @@ def enviar_mail(
     if referencia:
         pedido["referencia"] = referencia
     return _enviar(pedido, "enviar_mail", idempotency_key, cliente)
-
-
-def enviar_whatsapp(
-    telefono: str, mensaje: str, idempotency_key: str, *, cliente: ClienteApi | None = None
-) -> str:
-    """Pide al módulo el envío por WhatsApp (teléfono solo con números y +). Provisorio: el
-    contrato 2.1.0 no tiene este canal; sigue el borrador de docs/apis/avisos.md."""
-    if not telefono or not mensaje or not idempotency_key:
-        raise ValueError("El WhatsApp necesita teléfono, mensaje e Idempotency-Key.")
-    pedido = {
-        "asunto": "Aviso",
-        "mensaje": mensaje[:LARGO_MAXIMO_DEL_MENSAJE],
-        "destinatarios": [{"canal": "whatsapp", "destino": telefono}],
-    }
-    return _enviar(pedido, "enviar_whatsapp", idempotency_key, cliente)
 
 
 def _enviar(pedido: dict, mock: str, idempotency_key: str, cliente: ClienteApi | None) -> str:

@@ -31,8 +31,6 @@ class Aviso(Base):
     )
     # Nulo si el mail no salió.
     mail_enviado_en: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
-    # Nulo si no era un aviso por WhatsApp, el usuario no tiene teléfono o el WhatsApp no salió.
-    whatsapp_enviado_en: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     leida_en: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
     @property
