@@ -1004,6 +1004,28 @@ Convenciones usadas:
 2. El usuario autorizado selecciona un paciente, un estudio o un sample set y consulta su historial de cambios, del más nuevo al más viejo.
 3. El administrador general consulta la lista de todos los cambios y la filtra por entidad, usuario y rango de fechas.
 
+## E44 · Sugerir patología con el CDSS
+
+**Título:** Sugerir patología con el CDSS.
+
+**Objetivo:** Ayudar al médico tratante a elegir el diagnóstico presuntivo con la patología lisosomal que mejor coincide con los síntomas.
+
+**Contexto:** Alta del paciente (DAR DE ALTA PACIENTE), mientras el médico tratante carga los síntomas.
+- **Restricción:** el CDSS sugiere, no valida: el diagnóstico presuntivo lo decide el médico y se valida con VALIDAR DIAGNÓSTICO PRESUNTIVO. Al CDSS solo van los códigos SNOMED de los síntomas, sin datos personales.
+- **Restricción:** si el CDSS no responde, el alta sigue sin sugerencia.
+
+**Actores:** Médico tratante, CDSS, Sistema.
+
+**Recursos:** CDSS, Patología lisosomal, Síntoma, Paciente.
+
+**Episodios:**
+
+1. El médico tratante carga los síntomas del paciente (BUSCAR SÍNTOMA).
+2. El sistema envía los códigos SNOMED de los síntomas al CDSS.
+3. Si el CDSS devuelve una patología, el sistema la muestra como sugerencia y el médico puede agregarla al diagnóstico presuntivo.
+4. Si el CDSS responde que no hay ningún síntoma cardinal, el sistema muestra «No compatible con patologías lisosomales» como advertencia.
+5. El médico decide el diagnóstico presuntivo y el sistema realiza VALIDAR DIAGNÓSTICO PRESUNTIVO, sin cambios.
+
 # Requerimientos del 23/11
 
 ## E46 · Pagar en cuotas con Mercado Pago
