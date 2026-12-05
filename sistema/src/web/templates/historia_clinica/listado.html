@@ -1,0 +1,53 @@
+{% extends "layout.html" %}
+
+{% block title %}Historias clínicas{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-1">Historias clínicas</h1>
+  <p class="text-body-secondary mb-3">
+    Tus pacientes y los pacientes que te dieron acceso a su historia clínica. Se consultan, no se modifican.
+  </p>
+
+  <form method="get" class="row g-2 mb-3" role="search">
+    <div class="col">
+      <label class="visually-hidden" for="busqueda">Buscar por nombre o DNI</label>
+      <input class="form-control" id="busqueda" name="q" value="{{ busqueda }}" placeholder="Buscar por nombre, apellido o DNI">
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Buscar</button></div>
+    {% if busqueda %}
+      <div class="col-auto"><a class="btn btn-outline-secondary" href="{{ url_for('historia_clinica.historias') }}">Limpiar</a></div>
+    {% endif %}
+  </form>
+
+  {% if pacientes %}
+    <div class="table-responsive">
+      <table class="table table-striped align-middle" id="pacientes">
+        <thead><tr><th>Paciente</th><th>DNI</th><th>Acceso</th><th></th></tr></thead>
+        <tbody>
+          {% for fila in pacientes %}
+            <tr id="paciente-{{ fila.paciente.id }}">
+              <td>{{ fila.paciente.usuario.nombre_completo }}</td>
+              <td>{{ fila.paciente.dni }}</td>
+              <td>
+                {% if fila.es_propio %}
+                  <span class="badge text-bg-primary">Tu paciente</span>
+                {% else %}
+                  <span class="badge text-bg-info">Te dio acceso</span>
+                  <div class="small text-body-secondary">{{ fila.desde | fecha_hora }}</div>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('historia_clinica.historia', paciente_id=fila.paciente.id) }}">Ver historia clínica</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="text-body-secondary" id="sin-pacientes">
+      {{ "No hay pacientes que coincidan con la búsqueda." if busqueda else "Todavía no tenés pacientes ni accesos a historias clínicas." }}
+    </p>
+  {% endif %}
+{% endblock %}
