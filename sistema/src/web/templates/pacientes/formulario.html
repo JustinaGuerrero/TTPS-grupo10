@@ -84,6 +84,13 @@
         {{ buscador("buscar-sintomas-paciente", "sintoma", "Síntomas del paciente",
                     datos.sintomas, url_busqueda, multiple=True,
                     ayuda="Elegí todos los síntomas presentes. La validación E08 se aplica al enviar.") }}
+        {# E44: la sugerencia del CDSS. El JS la pide cada vez que cambian los síntomas. #}
+        <div class="border rounded p-3 bg-body-tertiary" id="sugerencia-cdss" hidden
+             data-sugerencia-cdss data-url="{{ url_for('cdss.sugerencia') }}"
+             data-buscador-sintomas="buscar-sintomas-paciente" aria-live="polite">
+          <div class="small text-body-secondary mb-1">Sugerencia del CDSS (no reemplaza tu diagnóstico)</div>
+          <div data-cdss-contenido></div>
+        </div>
       </div>
     </section>
 
@@ -225,5 +232,6 @@
 {% block scripts %}
   <script src="{{ url_for('static', filename='js/buscador_snomed.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/alta_paciente.js') }}" defer></script>
+  <script src="{{ url_for('static', filename='js/sugerencia_cdss.js') }}" defer></script>
   <script src="{{ url_for('static', filename='js/formularios.js') }}" defer></script>
 {% endblock %}
