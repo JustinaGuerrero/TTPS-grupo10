@@ -863,7 +863,6 @@ Lo que guarda `notificar(usuario, asunto, mensaje, link)` (decisión S11). Cada 
 | estudio_id | bigint | FK → estudios | Opcional |
 | creada_en | timestamptz | | |
 | mail_enviado_en | timestamptz | | Nulo si el mail no salió |
-| whatsapp_enviado_en | timestamptz | | Nulo si el aviso no iba por WhatsApp, el usuario no tiene teléfono o no salió |
 | leida_en | timestamptz | | |
 
 **Índices:** (`usuario_id`, `leida_en`), para la lista de avisos sin leer.

@@ -1,14 +1,14 @@
-"""E39 Notificar por el módulo de avisos (módulo 7): mail con respaldo por SMTP y WhatsApp.
+"""E39 Notificar por el módulo de avisos (módulo 7): el mail, con respaldo por SMTP.
 
 Sin AVISOS_URL todo sale por SMTP como antes. Con AVISOS_URL, notificar() manda el mail por el
-módulo (si falla, por SMTP) y, si el aviso lo pide con whatsapp=True y el usuario tiene teléfono,
-también el WhatsApp, sin respaldo. Los tests de las funciones del cliente usan un
-httpx.MockTransport; los de notificar() reemplazan las funciones del cliente.
+módulo y, si falla, por SMTP. No se usan WhatsApp, Telegram ni SMS (restricción de E39). Los tests
+de las funciones del cliente usan un httpx.MockTransport; los de notificar() reemplazan las
+funciones del cliente.
 """
 
+import inspect
 import json
 from datetime import datetime
-from pathlib import Path
 
 import httpx
 import pytest
@@ -46,21 +46,15 @@ def _cliente(responder, clave: str | None = "secreta") -> ClienteApi:
 
 @pytest.fixture
 def modulo(app, monkeypatch):
-    """El módulo de avisos configurado y con WhatsApp; registra lo que le mandan, sin red."""
+    """El módulo de avisos configurado; registra los mails que le mandan, sin red."""
     app.config["AVISOS_URL"] = URL
-    app.config["AVISOS_WHATSAPP"] = True
-    llamadas = {"mail": [], "whatsapp": []}
+    llamadas = {"mail": []}
 
     def mail_enviado(destino, asunto, mensaje, **opciones):
         llamadas["mail"].append((destino, opciones))
         return "id-del-aviso"
 
-    def whatsapp_enviado(telefono, mensaje, **opciones):
-        llamadas["whatsapp"].append((telefono, mensaje))
-        return "id-del-aviso"
-
     monkeypatch.setattr(avisos, "enviar_mail", mail_enviado)
-    monkeypatch.setattr(avisos, "enviar_whatsapp", whatsapp_enviado)
     return llamadas
 
 
@@ -78,9 +72,8 @@ def muestra_lista(crear_estudio, crear_turno, crear_muestra):
     return _crear
 
 
-def _usuario(usuario_rapido, rol=roles.PACIENTE, telefono="+54 9 221 555-0000"):
+def _usuario(usuario_rapido, rol=roles.PACIENTE):
     usuario = usuario_rapido(rol)
-    usuario.telefono = telefono
     db.session.flush()
     return usuario
 
@@ -170,7 +163,9 @@ def test_sin_destinatario_o_mensaje_no_llama_al_módulo():
             "", "Asunto", "Cuerpo", idempotency_key="aviso-1", cliente=_cliente(responder)
         )
     with pytest.raises(ValueError):
-        avisos.enviar_whatsapp("+5492215550000", "", "aviso-1", cliente=_cliente(responder))
+        avisos.enviar_mail(
+            "ana@x.com", "Asunto", "", idempotency_key="aviso-1", cliente=_cliente(responder)
+        )
 
 
 def test_con_mocks_responde_con_los_archivos_de_fixtures(app):
@@ -179,27 +174,24 @@ def test_con_mocks_responde_con_los_archivos_de_fixtures(app):
     with app.app_context():
         assert avisos.configurado()
         assert avisos.enviar_mail("ana@x.com", "Asunto", "Cuerpo", idempotency_key="aviso-1")
-        assert avisos.enviar_whatsapp("+5492215550000", "Hola", "aviso-1-whatsapp")
 
 
 # --- notificar(): el mail ---
 
 
-def test_sin_avisos_url_el_mail_sale_por_smtp_y_no_hay_whatsapp(app, usuario_rapido, monkeypatch):
+def test_sin_avisos_url_el_mail_sale_por_smtp(app, usuario_rapido, monkeypatch):
     def no_deberia_llamarse(*args, **kwargs):
         raise AssertionError("no tenía que llamar al módulo")
 
     monkeypatch.setattr(avisos, "enviar_mail", no_deberia_llamarse)
-    monkeypatch.setattr(avisos, "enviar_whatsapp", no_deberia_llamarse)
     with app.app_context():
         usuario = _usuario(usuario_rapido)
 
         with mail.record_messages() as enviados:
-            aviso = notificar(usuario, "Asunto", "Mensaje", "/avisos", whatsapp=True)
+            aviso = notificar(usuario, "Asunto", "Mensaje", "/avisos")
 
         assert len(enviados) == 1
         assert aviso.mail_enviado_en is not None
-        assert aviso.whatsapp_enviado_en is None
 
 
 def test_con_el_módulo_el_mail_sale_por_el_módulo_y_no_por_smtp(app, usuario_rapido, modulo):
@@ -251,109 +243,52 @@ def test_si_fallan_el_módulo_y_smtp_el_aviso_se_guarda_sin_mail_enviado(
         assert db.session.get(Aviso, aviso.id).mail_enviado_en is None
 
 
-# --- notificar(): el WhatsApp ---
+# --- el recordatorio de turno y la orden del día salen por mail ---
 
 
-def test_el_whatsapp_sale_solo_si_se_pide_y_hay_teléfono(app, usuario_rapido, modulo):
-    with app.app_context():
-        con_telefono = _usuario(usuario_rapido)
-        sin_telefono = _usuario(usuario_rapido, telefono=None)
-
-        sin_pedir = notificar(con_telefono, "Uno", "Mensaje", "/avisos")
-        sin_numero = notificar(sin_telefono, "Dos", "Mensaje", "/avisos", whatsapp=True)
-        pedido = notificar(con_telefono, "Tres", "Mensaje", "/avisos", whatsapp=True)
-
-        assert sin_pedir.whatsapp_enviado_en is None
-        assert sin_numero.whatsapp_enviado_en is None
-        assert pedido.whatsapp_enviado_en is not None
-        (telefono, texto) = modulo["whatsapp"][0]
-        assert len(modulo["whatsapp"]) == 1
-        assert telefono == "+5492215550000"  # sin espacios ni guiones
-        assert "Tres: Mensaje" in texto
-        assert "http://exoma.test/avisos" in texto
-        # Los tres avisos salieron por mail.
-        assert len(modulo["mail"]) == 3
-
-
-def test_con_el_whatsapp_apagado_no_se_manda_aunque_se_pida(app, usuario_rapido, modulo):
-    """El contrato 2.1.0 solo tiene email: sin AVISOS_WHATSAPP el aviso sale solo por mail."""
-    app.config["AVISOS_WHATSAPP"] = False
-    with app.app_context():
-        usuario = _usuario(usuario_rapido)
-
-        aviso = notificar(usuario, "Asunto", "Mensaje", "/avisos", whatsapp=True)
-
-        assert modulo["whatsapp"] == []
-        assert aviso.whatsapp_enviado_en is None
-        assert len(modulo["mail"]) == 1
-
-
-def test_si_el_whatsapp_falla_no_hay_respaldo_y_el_aviso_se_guarda(
-    app, usuario_rapido, modulo, monkeypatch
-):
-    def caido(*args, **kwargs):
-        raise ErrorDeIntegracion("Avisos", "no respondió")
-
-    monkeypatch.setattr(avisos, "enviar_whatsapp", caido)
-    with app.app_context():
-        usuario = _usuario(usuario_rapido)
-
-        with mail.record_messages() as enviados:
-            aviso = notificar(usuario, "Asunto", "Mensaje", "/avisos", whatsapp=True)
-
-        assert enviados == []  # el WhatsApp no tiene respaldo por mail
-        assert aviso.mail_enviado_en is not None
-        assert aviso.whatsapp_enviado_en is None
-        assert aviso.id is not None
-
-
-# --- los dos avisos que salen por WhatsApp ---
-
-
-def test_el_recordatorio_de_turno_sale_por_whatsapp(
+def test_el_recordatorio_de_turno_sale_por_mail_por_el_módulo(
     app, modulo, crear_estudio, crear_centro, crear_turno
 ):
     with app.app_context():
         estudio = crear_estudio(EstadoEstudio.TURNO_SACADO)
-        estudio.paciente.usuario.telefono = "+54 9 221 555-0000"
         crear_turno(
             estudio, crear_centro(), _hora("2026-11-25 09:30"), estado=EstadoTurno.RESERVADO
         )
 
         assert enviar_recordatorios(_hora("2026-11-24 08:00")) == 1
 
-        (telefono, texto) = modulo["whatsapp"][0]
-        assert telefono == "+5492215550000"
-        assert "Recordatorio de tu turno de extracción" in texto
+        assert [destino for destino, _ in modulo["mail"]] == [estudio.paciente.usuario.email]
         aviso = db.session.scalars(
             sa.select(Aviso).where(Aviso.usuario_id == estudio.paciente.usuario.id)
         ).one()
-        assert aviso.whatsapp_enviado_en is not None
+        assert aviso.asunto == "Recordatorio de tu turno de extracción"
+        assert aviso.mail_enviado_en is not None
 
 
-def test_la_orden_del_dia_sale_por_whatsapp_al_transportista(
+def test_la_orden_del_dia_sale_por_mail_al_transportista(
     app, modulo, crear_centro, crear_transportista, muestra_lista
 ):
     with app.app_context():
         transportista = crear_transportista("Buenos Aires")
-        transportista.usuario.telefono = "+54 9 221 555-1111"
         muestra_lista(crear_centro("Buenos Aires"))
         db.session.commit()
 
         generar_ordenes(MIERCOLES)
 
-        assert [telefono for telefono, _ in modulo["whatsapp"]] == ["+5492215551111"]
-        assert "Tu orden del día" in modulo["whatsapp"][0][1]
+        assert transportista.usuario.email in [destino for destino, _ in modulo["mail"]]
 
 
-def test_solo_el_recordatorio_y_la_orden_del_dia_piden_whatsapp():
-    """Los demás avisos (turno reservado, nueva extracción, etc.) llaman sin whatsapp=True."""
-    src = Path(__file__).resolve().parents[1] / "src" / "core"
-    piden = {
-        str(archivo.relative_to(src)).replace("\\", "/")
-        for archivo in src.rglob("*.py")
-        if "whatsapp=True" in archivo.read_text(encoding="utf-8")
-        and archivo.parent.name != "notificaciones"
-    }
+# --- restricción de E39: sin WhatsApp, Telegram ni SMS ---
 
-    assert piden == {"turnos/servicios.py", "logistica/servicios.py"}
+
+def test_los_avisos_salen_solo_por_mail():
+    """notificar() no tiene otros canales y el cliente del módulo solo manda mails."""
+    assert list(inspect.signature(notificar).parameters) == [
+        "usuario",
+        "asunto",
+        "mensaje",
+        "link",
+        "estudio",
+    ]
+    assert not hasattr(avisos, "enviar_whatsapp")
+    assert not hasattr(Aviso, "whatsapp_enviado_en")

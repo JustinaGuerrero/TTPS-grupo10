@@ -10,11 +10,8 @@ El módulo manda correos desde una cuenta Gmail de nuestro grupo. **Solo admite 
 
 - **Mail:** todos los avisos del sistema salen por el módulo si `AVISOS_URL` está configurada. Si
   el módulo falla, el mail sale por SMTP (Flask-Mail). Sin `AVISOS_URL`, todo sale por SMTP.
-- **WhatsApp:** el recordatorio de turno (E21) y la orden del día del transportista (E23) piden
-  WhatsApp con `notificar(..., whatsapp=True)`, pero el contrato 2.1.0 no tiene ese canal. El
-  envío queda apagado salvo que `AVISOS_WHATSAPP=1`, y su formato es un borrador nuestro
-  (`canal: "whatsapp"`) para proponerle al grupo 07. Hoy esos dos avisos salen solo por mail.
-- **Telegram:** no se usa.
+- **WhatsApp, Telegram y SMS:** no se usan. Es una restricción de E39 (por su costo) y el cliente
+  descartó la mensajería por WhatsApp (LEL, alcance).
 - **Asíncrono:** el `POST` responde «recibido», no «enviado». El sistema guarda
   `mail_enviado_en` cuando el módulo acepta el pedido; no consulta después si Gmail lo entregó
   (`GET /avisos/{id}`, a lo sumo una vez por minuto, queda como mejora).
@@ -70,11 +67,10 @@ Todos los errores son `{"error": "..."}`. Cualquier error o una respuesta sin `i
 ## Mock
 
 Con `USE_MOCKS=1` y `AVISOS_URL` configurada, el cliente responde con
-`tests/fixtures/apis/avisos/enviar_mail.json` y `enviar_whatsapp.json`. Para simular una falla se
+`tests/fixtures/apis/avisos/enviar_mail.json`. Para simular una falla se
 crea `enviar_mail.error.json` con `{"status": 503, "message": "..."}`. En los tests,
 `AVISOS_URL` está vacía salvo en `tests/test_avisos_modulo.py`.
 
 ## Para preguntarle al grupo 07
 
-1. ¿El módulo va a tener WhatsApp? Si sí, ¿cómo se pide (`canal`, formato del teléfono)?
-2. ¿Podemos consultar `GET /avisos/{id}` para saber si Gmail entregó el correo?
+1. ¿Podemos consultar `GET /avisos/{id}` para saber si Gmail entregó el correo?
