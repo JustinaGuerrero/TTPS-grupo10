@@ -1,0 +1,10 @@
+{
+  "compatible": true,
+  "estrategia": "MAYOR_CANTIDAD_CARDINALES",
+  "patologias": [{"codigo": "POMPE", "nombre": "Enfermedad de Pompe"}],
+  "ranking": [
+    {"codigo": "POMPE", "nombre": "Enfermedad de Pompe"},
+    {"codigo": "MPS1", "nombre": "Mucopolisacaridosis tipo I"}
+  ],
+  "mensaje": null
+}
