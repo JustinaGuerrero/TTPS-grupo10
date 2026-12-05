@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+
+{% block title %}Checkout de prueba{% endblock %}
+
+{% block content %}
+  <div class="card shadow-sm mx-auto" style="max-width: 28rem;">
+    <div class="card-body text-center">
+      <span class="badge text-bg-warning mb-3">Modo de prueba (USE_MOCKS=1)</span>
+      <h1 class="h4">Mercado Pago de prueba</h1>
+      <p class="text-body-secondary">
+        Reemplaza al checkout de Mercado Pago para probar sin salir del sistema.
+      </p>
+      <p class="mb-1">Cuota {{ cuota.numero }} de {{ cuota.plan.cantidad_cuotas }} · Estudio {{ cuota.plan.estudio.codigo }}</p>
+      <p class="h3 mb-4" id="importe-a-pagar">{{ cuota.importe_ars }} ARS</p>
+      <div class="d-grid gap-2">
+        <a class="btn btn-success" id="aprobar"
+           href="{{ url_for('cuotas.retorno', cuota_id=cuota.id, payment_id=aprobar, status='approved') }}">Aprobar el pago</a>
+        <a class="btn btn-outline-danger" id="rechazar"
+           href="{{ url_for('cuotas.retorno', cuota_id=cuota.id, payment_id=rechazar, status='rejected') }}">Rechazar el pago</a>
+        <a class="btn btn-link" href="{{ url_for('cuotas.retorno', cuota_id=cuota.id) }}">Volver sin pagar</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

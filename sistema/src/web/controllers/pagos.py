@@ -1,13 +1,16 @@
 """Controlador de presupuesto y pago particular (E13, E14).
 
-El administrativo emite los presupuestos de los estudios en Creado; el paciente consulta el suyo
-y lo paga (pago simulado). El controlador valida la forma del pedido, llama a core, decide el
-commit y renderiza. Un paciente solo ve y paga su propio estudio: el de otro responde 404.
+El administrativo emite los presupuestos de los estudios en Creado; el paciente consulta el suyo,
+aplica su cupón y elige en cuántas cuotas lo paga con Mercado Pago (el plan y las cuotas están en
+src/web/controllers/cuotas.py, E46). El controlador valida la forma del pedido, llama a core,
+decide el commit y renderiza. Un paciente solo ve y paga su propio estudio: el de otro responde
+404.
 """
 
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from src.core.coberturas import cobertura_de, diferencia_a_pagar
+from src.core.cuotas import CANTIDADES_DE_CUOTAS, dividir, plan_de
 from src.core.cupones import ErrorDeCupon, calcular_descuento, codigo_desde_pdf, resolver_cupon
 from src.core.database import db
 from src.core.estudios import TransicionInvalida
@@ -20,7 +23,6 @@ from src.core.pagos import (
     estudio_del_paciente,
     estudios_en_creado,
     importe_final,
-    pagar_particular,
     presupuesto_de,
 )
 from src.core.usuarios import roles
@@ -98,6 +100,7 @@ def presupuesto(estudio_id: int):
         presupuesto=presupuesto_de(estudio),
         cobertura=cobertura_de(estudio),
         diferencia=diferencia_a_pagar(estudio),
+        plan=plan_de(estudio),
     )
 
 
@@ -105,36 +108,15 @@ def presupuesto(estudio_id: int):
 @login_required
 @rol_requerido(roles.PACIENTE)
 def pagar(estudio_id: int):
-    """E14.2: confirmación con el importe final."""
+    """E14.2 y E46.1: el importe final y la elección de la cantidad de cuotas."""
     estudio = _estudio_propio_o_404(estudio_id)
     presupuesto = presupuesto_de(estudio)
     if presupuesto is None:
         flash("Tu estudio todavía no tiene presupuesto.", "aviso")
         return redirect(url_for("pagos.presupuesto", estudio_id=estudio.id))
+    if plan_de(estudio) is not None:
+        return redirect(url_for("cuotas.plan", estudio_id=estudio.id))
     return _formulario_de_pago(estudio, presupuesto)
-
-
-@bp.post("/estudios/<int:estudio_id>/pago")
-@login_required
-@rol_requerido(roles.PACIENTE)
-def confirmar_pago(estudio_id: int):
-    """E14.4 a E14.6: pago simulado por el importe final; habilita el turno."""
-    estudio = _estudio_propio_o_404(estudio_id)
-    codigo = request.form.get("cupon_codigo", "").strip() or None
-    try:
-        pagar_particular(estudio, g.usuario, request.form.get("importe", ""), codigo)
-    except (ErrorDePago, TransicionInvalida, ErrorDeIntegracion) as error:
-        # Si el módulo de cupones falla al vencer el cupón, no se registra el pago (E15.6).
-        db.session.rollback()
-        flash(error.mensaje if isinstance(error, ErrorDeIntegracion) else str(error), "error")
-        presupuesto = presupuesto_de(estudio)
-        if presupuesto is None:
-            return redirect(url_for("pagos.presupuesto", estudio_id=estudio.id)), 400
-        estado = 503 if isinstance(error, ErrorDeIntegracion) else 400
-        return _formulario_de_pago(estudio, presupuesto), estado
-    db.session.commit()
-    flash("Pagaste tu estudio. Ya podés sacar tu turno de extracción.", "exito")
-    return redirect(url_for("pagos.presupuesto", estudio_id=estudio.id))
 
 
 @bp.post("/estudios/<int:estudio_id>/pago/cupon")
@@ -189,4 +171,5 @@ def _formulario_de_pago(estudio, presupuesto, cupon=None):
         importe_final=final,
         cupon=cupon,
         descuento=descuento,
+        opciones=[(cantidad, dividir(final, cantidad)) for cantidad in CANTIDADES_DE_CUOTAS],
     )
