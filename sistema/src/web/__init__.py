@@ -19,6 +19,7 @@ from src.web.controllers import (
     bot,
     chatbot,
     coberturas,
+    cuotas,
     cupones,
     datos_crudos,
     estudios,
@@ -84,6 +85,7 @@ def create_app(env: str | None = None) -> Flask:
     app.register_blueprint(bioinformatica.bp)
     app.register_blueprint(sample_sets.bp)
     app.register_blueprint(historia_clinica.bp)
+    app.register_blueprint(cuotas.bp)
     errores.registrar(app)
 
     return app

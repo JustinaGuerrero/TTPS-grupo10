@@ -24,14 +24,31 @@
         </p>
       {% endif %}
       <p class="h4" id="importe-final">{{ importe_final }} USD</p>
-      <p class="small text-body-secondary">
-        Pago único, sin cuotas. Por ahora el pago es simulado: no se cobra nada real.
-      </p>
-      <form method="post" action="{{ url_for('pagos.confirmar_pago', estudio_id=estudio.id) }}">
+
+      <form method="post" action="{{ url_for('cuotas.armar', estudio_id=estudio.id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <input type="hidden" name="importe" value="{{ importe_final }}">
         {% if cupon %}<input type="hidden" name="cupon_codigo" value="{{ cupon.codigo }}">{% endif %}
-        <button type="submit" class="btn btn-primary">Confirmar pago de {{ importe_final }} USD</button>
+        <fieldset class="mb-3" id="cantidad-de-cuotas">
+          <legend class="form-label fs-6">¿En cuántas cuotas lo pagás?</legend>
+          {% for cantidad, importes in opciones %}
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="cuotas" id="cuotas-{{ cantidad }}"
+                     value="{{ cantidad }}" {{ "checked" if loop.first }} required>
+              <label class="form-check-label" for="cuotas-{{ cantidad }}">
+                {% if cantidad == 1 %}
+                  1 pago de {{ importes[0] }} USD
+                {% else %}
+                  {{ cantidad }} cuotas de {{ importes[0] }} USD{% if importes[-1] != importes[0] %} (la última, {{ importes[-1] }} USD){% endif %}
+                {% endif %}
+              </label>
+            </div>
+          {% endfor %}
+        </fieldset>
+        <p class="small text-body-secondary">
+          Cuotas mensuales sin interés. La primera vence hoy y, cuando la pagás, ya podés sacar tu
+          turno. Cada cuota se paga en Mercado Pago, en pesos (ambiente de prueba: no se cobra nada real).
+        </p>
+        <button type="submit" class="btn btn-primary">Armar mi plan de pago</button>
         <a class="btn btn-link" href="{{ url_for('pagos.presupuesto', estudio_id=estudio.id) }}">Volver</a>
       </form>
     </div>

@@ -1,4 +1,8 @@
-"""E13 Emitir presupuesto y E14 Pagar estudio: importes, reglas, transacción y permisos."""
+"""E13 Emitir presupuesto y E14 Pagar estudio: importes, reglas, transacción y permisos.
+
+La pantalla del paciente paga con el plan de cuotas de Mercado Pago (E46): los tests del plan y de
+las cuotas están en tests/test_cuotas.py.
+"""
 
 from decimal import Decimal
 
@@ -314,7 +318,9 @@ def test_emitir_estudio_inexistente_da_404(client, login_como):
     assert client.post("/presupuestos/999999").status_code == 404
 
 
-def test_paciente_ve_su_presupuesto_y_lo_paga(app, client, crear_estudio, crear_presupuesto):
+def test_paciente_ve_su_presupuesto_y_elige_las_cuotas(
+    app, client, crear_estudio, crear_presupuesto
+):
     with app.app_context():
         estudio, _ = _estudio_presupuestado(crear_estudio, crear_presupuesto)
         estudio_id = estudio.id
@@ -323,27 +329,38 @@ def test_paciente_ve_su_presupuesto_y_lo_paga(app, client, crear_estudio, crear_
     vista = client.get(f"/estudios/{estudio_id}/presupuesto")
     assert vista.status_code == 200
     assert "500.00 USD" in vista.text
-    confirmacion = client.get(f"/estudios/{estudio_id}/pago")
-    assert "Confirmar pago de 500.00 USD" in confirmacion.text
+    assert "Pagar con Mercado Pago" in vista.text
+    eleccion = client.get(f"/estudios/{estudio_id}/pago")
+    assert "¿En cuántas cuotas lo pagás?" in eleccion.text
+    assert "1 pago de 500.00 USD" in eleccion.text
+    assert "3 cuotas de 166.66 USD (la última, 166.68 USD)" in eleccion.text
 
-    pagado = client.post(f"/estudios/{estudio_id}/pago", data={"importe": "500.00"})
-    assert pagado.status_code == 302
+    armado = client.post(f"/estudios/{estudio_id}/plan", data={"cuotas": "3"})
+
+    assert armado.status_code == 302
+    assert armado.headers["Location"].endswith(f"/estudios/{estudio_id}/cuotas")
+    assert "Ver mis cuotas" in client.get(f"/estudios/{estudio_id}/presupuesto").text
+    # El estudio se habilita recién con la primera cuota pagada (G25).
     with app.app_context():
-        assert _estado_guardado(estudio_id) == EstadoEstudio.HABILITADO_TURNO
+        assert _estado_guardado(estudio_id) == EstadoEstudio.PRESUPUESTADO
 
 
-def test_la_ruta_rechaza_un_importe_distinto(app, client, crear_estudio, crear_presupuesto):
+def test_la_ruta_rechaza_una_cantidad_de_cuotas_invalida(
+    app, client, crear_estudio, crear_presupuesto
+):
     with app.app_context():
         estudio, _ = _estudio_presupuestado(crear_estudio, crear_presupuesto)
         estudio_id = estudio.id
         _entrar_como(client, estudio.paciente.usuario)
 
-    respuesta = client.post(f"/estudios/{estudio_id}/pago", data={"importe": "1"})
+    respuesta = client.post(
+        f"/estudios/{estudio_id}/plan", data={"cuotas": "2"}, follow_redirects=True
+    )
 
-    assert respuesta.status_code == 400
-    assert "importe final" in respuesta.text
+    assert "Elegí pagar en 1, 3 o 6 cuotas" in respuesta.text
     with app.app_context():
         assert _estado_guardado(estudio_id) == EstadoEstudio.PRESUPUESTADO
+        assert db.session.scalars(sa.select(Pago)).all() == []
 
 
 def test_el_paciente_entra_a_su_presupuesto_desde_el_menu(
@@ -370,7 +387,8 @@ def test_paciente_ajeno_recibe_404(app, client, crear_estudio, crear_presupuesto
 
     assert client.get(f"/estudios/{estudio_id}/presupuesto").status_code == 404
     assert client.get(f"/estudios/{estudio_id}/pago").status_code == 404
-    assert client.post(f"/estudios/{estudio_id}/pago", data={"importe": "500"}).status_code == 404
+    assert client.post(f"/estudios/{estudio_id}/plan", data={"cuotas": "1"}).status_code == 404
+    assert client.get(f"/estudios/{estudio_id}/cuotas").status_code == 404
     with app.app_context():
         assert _estado_guardado(estudio_id) == EstadoEstudio.PRESUPUESTADO
 
@@ -384,7 +402,8 @@ def test_otros_roles_no_entran_a_las_rutas_del_paciente(client, login_como, rol)
 
     assert client.get("/estudios/1/presupuesto").status_code == 403
     assert client.get("/estudios/1/pago").status_code == 403
-    assert client.post("/estudios/1/pago", data={"importe": "500"}).status_code == 403
+    assert client.post("/estudios/1/plan", data={"cuotas": "1"}).status_code == 403
+    assert client.get("/estudios/1/cuotas").status_code == 403
     assert client.get("/mi-presupuesto").status_code == 403
 
 

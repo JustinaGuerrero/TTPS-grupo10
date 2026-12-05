@@ -7,6 +7,7 @@ import pytest
 import sqlalchemy as sa
 from reportlab.pdfgen import canvas
 
+from src.core.cuotas import PlanDePago
 from src.core.cupones import (
     Cupon,
     ErrorDeCupon,
@@ -25,6 +26,7 @@ from src.core.notificaciones import Aviso
 from src.core.pagos import ErrorDePago, pagar_particular
 from src.core.usuarios import crear_perfil_medico, roles
 from src.integraciones import cupones as modulo_de_cupones
+from src.integraciones import mercadopago
 from src.integraciones.base import ErrorDeIntegracion
 
 
@@ -48,6 +50,16 @@ def _entrar_como(client, usuario):
 
 def _avisos(usuario):
     return db.session.scalars(sa.select(Aviso).where(Aviso.usuario_id == usuario.id)).all()
+
+
+def _pagar_la_primera_cuota(client, estudio_id):
+    """Paga la primera cuota del plan en el checkout de prueba (E46) y devuelve la respuesta."""
+    plan = db.session.scalars(
+        sa.select(PlanDePago).where(PlanDePago.estudio_id == estudio_id)
+    ).one()
+    cuota = plan.cuotas[0]
+    id_de_pago = mercadopago.id_de_pago_de_prueba(True, cuota.referencia, cuota.importe_ars)
+    return client.get(f"/cuotas/{cuota.id}/retorno", query_string={"payment_id": id_de_pago})
 
 
 def _escenario(crear_estudio, crear_presupuesto, crear_cupon, codigo=None, porcentaje=20):
@@ -451,13 +463,15 @@ def test_si_el_modulo_cae_al_vencer_no_hay_pago(
             crear_estudio, crear_presupuesto, crear_cupon, codigo="CAIDO001"
         )
         _entrar_como(client, estudio.paciente.usuario)
-
-        respuesta = client.post(
-            f"/estudios/{estudio.id}/pago",
-            data={"importe": "400.00", "cupon_codigo": "CAIDO001"},
+        armado = client.post(
+            f"/estudios/{estudio.id}/plan", data={"cuotas": "1", "cupon_codigo": "CAIDO001"}
         )
+        assert armado.status_code == 302
 
-        assert respuesta.status_code == 503
+        # El cupón se vence al pagar la primera cuota (G28): si el módulo cae, no se registra.
+        respuesta = _pagar_la_primera_cuota(client, estudio.id)
+
+        assert respuesta.status_code == 302
         db.session.expire_all()
         assert db.session.scalars(sa.select(Pago)).all() == []
         asientos = db.session.scalars(
@@ -488,16 +502,17 @@ def test_el_paciente_paga_con_cupon_desde_la_pantalla(
     with app.app_context():
         estudio, _, cupon = _escenario(crear_estudio, crear_presupuesto, crear_cupon)
         _entrar_como(client, estudio.paciente.usuario)
-
-        respuesta = client.post(
-            f"/estudios/{estudio.id}/pago",
-            data={"importe": "400.00", "cupon_codigo": cupon.codigo},
+        client.post(
+            f"/estudios/{estudio.id}/plan", data={"cuotas": "1", "cupon_codigo": cupon.codigo}
         )
+
+        respuesta = _pagar_la_primera_cuota(client, estudio.id)
 
         assert respuesta.status_code == 302
         db.session.expire_all()
         pago = db.session.scalars(sa.select(Pago)).one()
         assert pago.cupon_id == cupon.id
+        assert pago.importe_usd == Decimal("400.00")
         assert db.session.get(Estudio, estudio.id).estado == EstadoEstudio.HABILITADO_TURNO
 
 

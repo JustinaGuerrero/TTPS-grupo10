@@ -3,14 +3,25 @@
 Cada función hace todo su trabajo (presupuesto o pago, asiento, cambio de estado y aviso) sin
 hacer commit: el controlador confirma o hace rollback, así que es una sola transacción. Todas las
 validaciones van antes de escribir.
+
+El paciente paga con el plan de cuotas de Mercado Pago (E46, core/cuotas), que usa
+preparar_pago() para las mismas reglas de importe, cupón y cobertura. pagar_particular() es el pago
+único simulado de E14: la pantalla ya no lo ofrece y queda para cargar pagos sin Mercado Pago.
 """
 
+from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 
 import sqlalchemy as sa
 
 from src.core.coberturas.modelos import Cobertura, EstadoCobertura
-from src.core.cupones import ErrorDeCupon, calcular_descuento, consumir_cupon, resolver_cupon
+from src.core.cupones import (
+    Cupon,
+    ErrorDeCupon,
+    calcular_descuento,
+    consumir_cupon,
+    resolver_cupon,
+)
 from src.core.database import db
 from src.core.estudios import EstadoEstudio, cambiar_estado
 from src.core.estudios.modelos import Estudio
@@ -31,6 +42,18 @@ ESTUDIOS_POR_PAGINA = 20
 
 class ErrorDePago(ValueError):
     """No se puede emitir el presupuesto o registrar el pago; el mensaje se muestra al usuario."""
+
+
+@dataclass(frozen=True)
+class PagoPreparado:
+    """Lo que paga el paciente, ya validado (preparar_pago)."""
+
+    presupuesto: Presupuesto
+    # El importe final: el total menos el cupón, o la diferencia de una cobertura parcial.
+    final: Decimal
+    cupon: Cupon | None
+    descuento: Decimal
+    paga_diferencia: bool
 
 
 def calcular_importe(cantidad_genes: int) -> Decimal:
@@ -120,22 +143,18 @@ def emitir_presupuesto(estudio: Estudio, administrativo: Usuario) -> Presupuesto
     return presupuesto
 
 
-def pagar_particular(
-    estudio: Estudio, paciente: Usuario, importe: Decimal | str, cupon_codigo: str | None = None
-) -> Pago:
-    """E14.4 a E14.6: pago único y simulado por el importe final; pasa a Habilitado para turno.
+def preparar_pago(
+    estudio: Estudio, paciente: Usuario, cupon_codigo: str | None = None
+) -> PagoPreparado:
+    """Valida quién paga, el estado del estudio y el cupón, y calcula el importe final.
 
     Si la obra social autorizó una cobertura parcial (E17), el importe final es la diferencia y el
-    estudio pasa de Pendiente de autorización a Habilitado para turno.
-
-    Con `cupon_codigo` (E15, solo en el pago particular del total, G6) el importe final es el
-    total menos el descuento del cupón: el pago guarda el cupón y el descuento, se registra el
-    asiento descuento_cupon y se vence el cupón en el módulo antes de seguir.
+    estudio sigue en Pendiente de autorización. Con `cupon_codigo` (E15, solo sobre el total, G6)
+    el importe final es el total menos el descuento del cupón. No escribe nada.
 
     Lanza ErrorDePago si quien paga no es el paciente del estudio, si el estudio no está
-    Presupuestado, si ya hay un pago particular, si el cupón se rechaza o si el importe no es
-    exactamente el final. Si el módulo de cupones falla, lanza ErrorDeIntegracion; en los dos
-    casos el controlador hace rollback y no queda ningún pago.
+    Presupuestado (o Pendiente de autorización con la diferencia), si ya hay un pago particular o
+    si el cupón se rechaza. Si el módulo de cupones falla, lanza ErrorDeIntegracion.
     """
     if not paciente.tiene_rol(roles.PACIENTE) or estudio.paciente.usuario_id != paciente.id:
         raise ErrorDePago("Solo el paciente del estudio puede pagarlo.")
@@ -155,11 +174,7 @@ def pagar_particular(
         sa.select(Pago.id).where(Pago.estudio_id == estudio.id, Pago.tipo == TipoPago.PARTICULAR)
     )
     if ya_pagado is not None:
-        raise ErrorDePago("El estudio ya tiene un pago particular: no hay cuotas.")
-    try:
-        importe = Decimal(str(importe).strip().replace(",", "."))
-    except InvalidOperation:
-        raise ErrorDePago("El importe no es un número.") from None
+        raise ErrorDePago("El estudio ya tiene un pago particular.")
     final = importe_final(presupuesto)
     cupon = None
     descuento = Decimal("0.00")
@@ -177,6 +192,28 @@ def pagar_particular(
         final = presupuesto.total_usd - descuento
         if final <= 0:
             raise ErrorDePago("Un cupón que cubre todo el importe todavía no se puede usar.")
+    return PagoPreparado(presupuesto, final, cupon, descuento, paga_diferencia)
+
+
+def pagar_particular(
+    estudio: Estudio, paciente: Usuario, importe: Decimal | str, cupon_codigo: str | None = None
+) -> Pago:
+    """E14.4 a E14.6: pago único y simulado por el importe final; pasa a Habilitado para turno.
+
+    Las reglas del importe, el cupón y la cobertura son las de preparar_pago(). Con cupón, el pago
+    guarda el cupón y el descuento, se registra el asiento descuento_cupon y se vence el cupón en
+    el módulo antes de seguir.
+
+    Lanza ErrorDePago si preparar_pago() lo rechaza o si el importe no es exactamente el final. Si
+    el módulo de cupones falla, lanza ErrorDeIntegracion; en los dos casos el controlador hace
+    rollback y no queda ningún pago.
+    """
+    preparado = preparar_pago(estudio, paciente, cupon_codigo)
+    try:
+        importe = Decimal(str(importe).strip().replace(",", "."))
+    except InvalidOperation:
+        raise ErrorDePago("El importe no es un número.") from None
+    final, cupon, descuento = preparado.final, preparado.cupon, preparado.descuento
     if importe != final:
         raise ErrorDePago(f"El pago es único: tiene que ser por el importe final, {final} USD.")
 
