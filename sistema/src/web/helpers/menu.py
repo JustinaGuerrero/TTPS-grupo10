@@ -37,6 +37,7 @@ MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
     roles.ADMINISTRATIVO: [
         ItemDeMenu("Presupuestos", "pagos.pendientes"),
         ItemDeMenu("Coberturas", "coberturas.pendientes_de_respuesta"),
+        ItemDeMenu("Cuotas", "cuotas.listado"),
         ItemDeMenu("Mensajes del bot", "bot.mensajes"),
         ItemDeMenu("Órdenes del día", "logistica.ordenes"),
         ItemDeMenu("Seguimiento de muestras", "logistica.seguimiento"),
