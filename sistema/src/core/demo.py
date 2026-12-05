@@ -239,6 +239,27 @@ DATOS_POR_ESTADO[EstadoEstudio.EN_AREA_BIOINFORMATICA] = cargar_datos_crudos_de_
 DATOS_POR_ESTADO[EstadoEstudio.EN_ANALISIS] = tomar_analisis_de_demo
 
 
+def finalizar_analisis_de_demo(estudio: Estudio) -> None:
+    """El análisis abierto queda finalizado con resultado negativo y un PDF de prueba (E35), así
+    el médico tratante puede pedir un reanálisis (E12)."""
+    from src.core.calendario import ahora
+    from src.integraciones import storage
+
+    momento = ahora()
+    analisis = estudio.analisis_actual
+    analisis.resultado = "negativo"
+    analisis.resultado_path = storage.subir(
+        f"estudios/{estudio.id}/resultado-{analisis.numero}-{momento:%Y%m%d%H%M%S}.pdf",
+        b"%PDF-1.4\n% resultado de demo\n%%EOF\n",
+        "application/pdf",
+    )
+    analisis.finalizado_en = momento
+    db.session.flush()
+
+
+DATOS_POR_ESTADO[EstadoEstudio.FINALIZADO] = finalizar_analisis_de_demo
+
+
 def armar_sample_set_de_demo(estudio: Estudio) -> None:
     """La muestra del estudio queda en un sample set cerrado, solo para ella (E28). No usa
     agregar_muestra(): el cambio de estado de los estudios lo hace crear_paciente_de_demo()."""

@@ -6,6 +6,7 @@ estudio.
 """
 
 from src.core.analisis.modelos import NOMBRES_DE_CLASIFICACION, VarianteEncontrada
+from src.core.analisis.reanalisis import solicitar_reanalisis
 from src.core.analisis.resultado import (
     NOMBRES_DE_RESULTADO,
     InformeDeResultado,
@@ -58,6 +59,7 @@ __all__ = [
     "mis_analisis",
     "pendientes",
     "registrar_variante",
+    "solicitar_reanalisis",
     "tomar",
     "validar_datos_crudos",
     "variantes_de",
