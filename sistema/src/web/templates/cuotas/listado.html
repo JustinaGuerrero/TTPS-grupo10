@@ -1,0 +1,74 @@
+{% extends "layout.html" %}
+{% from "macros/paginacion.html" import paginacion %}
+
+{% block title %}Cuotas{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-1">Cuotas</h1>
+  <p class="text-body-secondary mb-3">Los planes de cuotas con Mercado Pago de cada paciente.</p>
+
+  <form method="get" class="row g-2 align-items-center mb-3" role="search">
+    <div class="col-12 col-md">
+      <label class="visually-hidden" for="busqueda">Buscar</label>
+      <input class="form-control" id="busqueda" name="q" value="{{ busqueda }}" placeholder="Nombre, DNI o código del estudio">
+    </div>
+    <div class="col-auto">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" id="vencidas" name="vencidas" value="1" {{ "checked" if solo_con_vencidas }}>
+        <label class="form-check-label" for="vencidas">Solo con cuotas vencidas</label>
+      </div>
+    </div>
+    <div class="col-auto"><button class="btn btn-outline-primary" type="submit">Filtrar</button></div>
+    {% if busqueda or solo_con_vencidas %}
+      <div class="col-auto"><a class="btn btn-outline-secondary" href="{{ url_for('cuotas.listado') }}">Limpiar</a></div>
+    {% endif %}
+  </form>
+
+  {% if pagina.total == 0 %}
+    <p class="text-body-secondary" id="sin-planes">
+      {% if busqueda or solo_con_vencidas %}No hay planes de cuotas que coincidan con el filtro.{% else %}Todavía no hay planes de cuotas.{% endif %}
+    </p>
+  {% else %}
+    <div class="card shadow-sm">
+      <div class="table-responsive">
+        <table class="table align-middle mb-0" id="planes">
+          <thead class="table-light">
+            <tr>
+              <th scope="col">Paciente</th>
+              <th scope="col">Estudio</th>
+              <th scope="col" class="text-center">Pagadas</th>
+              <th scope="col" class="text-center">Vencidas</th>
+              <th scope="col" class="text-center">Pendientes</th>
+              <th scope="col" class="text-end">Adeuda</th>
+              <th scope="col" class="text-end"><span class="visually-hidden">Acción</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for fila in pagina.items %}
+              <tr id="plan-{{ fila.plan.id }}">
+                <td>
+                  {{ fila.paciente.usuario.nombre_completo }}
+                  <div class="small text-body-secondary">DNI {{ fila.paciente.dni }}</div>
+                </td>
+                <td>{{ fila.estudio.codigo }}</td>
+                <td class="text-center">{{ fila.resumen.pagadas }} de {{ fila.plan.cantidad_cuotas }}</td>
+                <td class="text-center">
+                  {% if fila.resumen.vencidas %}<span class="badge text-bg-danger">{{ fila.resumen.vencidas }}</span>{% else %}0{% endif %}
+                </td>
+                <td class="text-center">{{ fila.resumen.pendientes }}</td>
+                <td class="text-end">{{ fila.resumen.adeudado_usd }} USD</td>
+                <td class="text-end">
+                  <a class="btn btn-sm btn-outline-primary" href="{{ url_for('cuotas.detalle', plan_id=fila.plan.id) }}">Ver cuotas</a>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span class="small text-body-secondary">{{ pagina.desde }}–{{ pagina.hasta }} de {{ pagina.total }} plan{{ "es" if pagina.total != 1 }}</span>
+        {{ paginacion(pagina, "cuotas.listado", parametros, "Páginas de planes de cuotas") }}
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

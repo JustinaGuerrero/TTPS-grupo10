@@ -1,5 +1,6 @@
-"""Controlador de las cuotas con Mercado Pago (E46 Pagar en cuotas con Mercado Pago), del paciente.
+"""Controlador de las cuotas con Mercado Pago (E46 Pagar en cuotas y E47 Consultar cuotas).
 
+Del paciente (E46):
 - POST /estudios/<id>/plan: arma el plan con la cantidad de cuotas elegida (1, 3 o 6) y, si lo
   aplicó, el cupón.
 - GET /estudios/<id>/cuotas: el plan, con el estado de cada cuota y el botón para pagar la próxima.
@@ -8,8 +9,13 @@
   consulta y, si corresponde, marca la cuota pagada.
 - GET /cuotas/<id>/checkout-de-prueba: con USE_MOCKS=1, la página que reemplaza a Mercado Pago y
   aprueba o rechaza el pago.
-
 Un estudio o una cuota de otro paciente responde 404.
+
+Del administrativo (E47), solo para consultar:
+- GET /cuotas: los planes de cuotas con pagadas, vencidas, pendientes y adeudado. Filtros:
+  ?vencidas=1 (solo los que tienen cuotas vencidas) y ?q= (nombre, DNI o código del estudio).
+- GET /cuotas/planes/<id>: cada cuota del plan con su importe, su vencimiento y su estado.
+
 El controlador valida la forma del pedido, llama a core, decide el commit y renderiza.
 """
 
@@ -29,9 +35,11 @@ from src.core.cuotas import (
     ErrorDeCuotas,
     armar_plan,
     buscar_cuota,
+    buscar_plan,
     confirmar_pago,
     estado,
     iniciar_pago,
+    listar_planes,
     plan_de,
     resumen,
 )
@@ -157,6 +165,50 @@ def checkout_de_prueba(cuota_id: int):
         cuota=cuota,
         aprobar=mercadopago.id_de_pago_de_prueba(True, cuota.referencia, cuota.importe_ars),
         rechazar=mercadopago.id_de_pago_de_prueba(False, cuota.referencia, cuota.importe_ars),
+    )
+
+
+# --- E47 Consultar cuotas, del administrativo ---------------------------------------------------
+
+
+@bp.get("/cuotas")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def listado():
+    """E47.1 y E47.2: los planes de cuotas, con el filtro «con vencidas»."""
+    solo_con_vencidas = request.args.get("vencidas") == "1"
+    busqueda = request.args.get("q", "").strip()
+    pagina = listar_planes(
+        solo_con_vencidas=solo_con_vencidas,
+        busqueda=busqueda,
+        pagina=request.args.get("pagina", 1, type=int),
+    )
+    parametros = {"q": busqueda} if busqueda else {}
+    if solo_con_vencidas:
+        parametros["vencidas"] = "1"
+    return render_template(
+        "cuotas/listado.html",
+        pagina=pagina,
+        solo_con_vencidas=solo_con_vencidas,
+        busqueda=busqueda,
+        parametros=parametros,
+    )
+
+
+@bp.get("/cuotas/planes/<int:plan_id>")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def detalle(plan_id: int):
+    """E47.3 y E47.4: cada cuota con su importe, su vencimiento y su estado."""
+    plan = buscar_plan(plan_id)
+    if plan is None:
+        abort(404)
+    return render_template(
+        "cuotas/detalle.html",
+        plan=plan,
+        estudio=plan.estudio,
+        resumen=resumen(plan),
+        estados={cuota.id: estado(cuota) for cuota in plan.cuotas},
     )
 
 
