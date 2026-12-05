@@ -80,6 +80,11 @@ class Config:
         # Ministerio de Salud (E29): autorización de salida del sample set. Borrador provisorio.
         self.MINISTERIO_URL = os.getenv("MINISTERIO_URL")
         self.MINISTERIO_KEY = os.getenv("MINISTERIO_KEY")
+        # FedEx (módulo 10, E30): retira los sample sets. Borrador provisorio en docs/apis/fedex.md.
+        # LABORATORIO_DIRECCION es el lugar del retiro: la dirección del laboratorio central.
+        self.FEDEX_URL = os.getenv("FEDEX_URL")
+        self.FEDEX_KEY = os.getenv("FEDEX_KEY")
+        self.LABORATORIO_DIRECCION = os.getenv("LABORATORIO_DIRECCION")
         # Módulo de avisos (módulo 7, E39): manda el mail de los avisos. Sin AVISOS_URL, los avisos
         # salen por mail SMTP.
         self.AVISOS_URL = os.getenv("AVISOS_URL")
@@ -129,6 +134,7 @@ class TestingConfig(Config):
         self.MAIL_DEFAULT_SENDER = REMITENTE_DE_PRUEBA
         self.URL_BASE = "http://exoma.test"
         self.USE_MOCKS = True
+        self.LABORATORIO_DIRECCION = "Laboratorio central de prueba, calle 50 n.° 123, La Plata"
         # Sin módulo de avisos aunque el .env de quien corre los tests lo tenga: el mail sale por
         # SMTP (mail.record_messages()). Los tests del módulo lo configuran a mano.
         self.AVISOS_URL = None
