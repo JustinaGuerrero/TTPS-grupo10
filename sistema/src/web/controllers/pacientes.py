@@ -1,4 +1,4 @@
-"""Alta y consulta de pacientes del médico tratante (E06, E09)."""
+"""Alta, consulta y modificación de pacientes del médico tratante (E06, E09, E42)."""
 
 import io
 import logging
@@ -21,12 +21,18 @@ from src.core.database import db
 from src.core.estudios.modelos import Estudio
 from src.core.pacientes import (
     DatosDeAlta,
+    DatosDeFamiliar,
+    DatosDePaciente,
     ErrorDeValidacion,
+    agregar_familiar,
     dar_de_alta,
     listar_del_medico,
+    modificar_datos,
     paciente_del_medico,
+    quitar_familiar,
     reintentar_familiograma,
 )
+from src.core.pacientes.alta import PARENTESCOS
 from src.core.pacientes.servicios import guardar_audio
 from src.core.patologias import listar_patologias
 from src.core.usuarios import enviar_credenciales, roles
@@ -148,29 +154,93 @@ def transcribir():
 @login_required
 @rol_requerido(roles.MEDICO_TRATANTE)
 def detalle(paciente_id: int):
+    return _detalle(_paciente_o_404(paciente_id))
+
+
+# --- E42 Modificar datos del paciente y de sus familiares -------------------------------------
+
+CAMPOS_EDITABLES = {
+    "dni": "DNI",
+    "nombre": "nombre",
+    "apellido": "apellido",
+    "fecha_nacimiento": "fecha de nacimiento",
+    "telefono": "teléfono",
+    "email": "mail",
+}
+
+
+@bp.get("/<int:paciente_id>/editar")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def editar(paciente_id: int):
     paciente = _paciente_o_404(paciente_id)
-    ids_vinculados = {
-        familiar.paciente_vinculado_id
-        for familiar in paciente.familiares
-        if familiar.paciente_vinculado_id is not None
-    }
-    estudios = (
-        db.session.scalars(sa.select(Estudio).where(Estudio.paciente_id.in_(ids_vinculados))).all()
-        if ids_vinculados
-        else []
-    )
-    estudio_por_paciente = {estudio.paciente_id: estudio for estudio in estudios}
-    vinculados = {
-        familiar.id: estudio_por_paciente.get(familiar.paciente_vinculado_id)
-        for familiar in paciente.familiares
-        if familiar.paciente_vinculado_id is not None
-    }
     return render_template(
-        "pacientes/detalle.html",
-        paciente=paciente,
-        estudio=db.session.scalar(sa.select(Estudio).where(Estudio.paciente_id == paciente.id)),
-        estudios_vinculados=vinculados,
+        "pacientes/editar.html", paciente=paciente, datos=DatosDePaciente.de(paciente), errores={}
     )
+
+
+@bp.post("/<int:paciente_id>/editar")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def guardar(paciente_id: int):
+    paciente = _paciente_o_404(paciente_id)
+    datos = DatosDePaciente.desde(request.form)
+    try:
+        cambios = modificar_datos(paciente, datos, g.usuario)
+        db.session.commit()
+    except ErrorDeValidacion as error:
+        db.session.rollback()
+        flash("Revisá los datos marcados; no se guardó ningún cambio.", "error")
+        return (
+            render_template(
+                "pacientes/editar.html", paciente=paciente, datos=datos, errores=error.errores
+            ),
+            400,
+        )
+    if cambios:
+        campos = ", ".join(CAMPOS_EDITABLES[campo] for campo in cambios)
+        flash(f"Guardamos los cambios ({campos}).", "exito")
+    else:
+        flash("No había cambios para guardar.", "aviso")
+    return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
+
+
+@bp.post("/<int:paciente_id>/familiares")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def agregar_un_familiar(paciente_id: int):
+    paciente = _paciente_o_404(paciente_id)
+    familiar = DatosDeFamiliar()
+    try:
+        familiares = DatosDeAlta.desde(request.form).familiares
+        if not familiares:
+            raise ErrorDeValidacion({"familiar_0_nombre": "Completá los datos del familiar."})
+        familiar = familiares[0]
+        agregar_familiar(paciente, familiar, g.usuario)
+        db.session.commit()
+    except ErrorDeValidacion as error:
+        db.session.rollback()
+        flash("Revisá los datos del familiar; no se agregó.", "error")
+        return _detalle(paciente, error.errores, familiar), 400
+    flash(f"Agregamos a {familiar.nombre} como familiar.", "exito")
+    _pedir_familiograma(paciente)
+    return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
+
+
+@bp.post("/<int:paciente_id>/familiares/<int:familiar_id>/quitar")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def quitar_un_familiar(paciente_id: int, familiar_id: int):
+    paciente = _paciente_o_404(paciente_id)
+    try:
+        familiar = quitar_familiar(paciente, familiar_id, g.usuario)
+        db.session.commit()
+    except ErrorDeValidacion:
+        db.session.rollback()
+        abort(404)
+    flash(f"Quitamos a {familiar.nombre} de los familiares.", "exito")
+    _pedir_familiograma(paciente)
+    return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
 
 
 @bp.post("/<int:paciente_id>/familiograma")
@@ -208,6 +278,57 @@ def descargar_familiograma(paciente_id: int):
     )
 
 
+def _detalle(
+    paciente,
+    errores: dict[str, str] | None = None,
+    familiar: DatosDeFamiliar | None = None,
+):
+    """La ficha del paciente. Con `errores` y `familiar`, vuelve a mostrar el familiar a agregar."""
+    ids_vinculados = {
+        fila.paciente_vinculado_id
+        for fila in paciente.familiares
+        if fila.paciente_vinculado_id is not None
+    }
+    estudios = (
+        db.session.scalars(sa.select(Estudio).where(Estudio.paciente_id.in_(ids_vinculados))).all()
+        if ids_vinculados
+        else []
+    )
+    estudio_por_paciente = {estudio.paciente_id: estudio for estudio in estudios}
+    vinculados = {
+        fila.id: estudio_por_paciente.get(fila.paciente_vinculado_id)
+        for fila in paciente.familiares
+        if fila.paciente_vinculado_id is not None
+    }
+    return render_template(
+        "pacientes/detalle.html",
+        paciente=paciente,
+        estudio=db.session.scalar(sa.select(Estudio).where(Estudio.paciente_id == paciente.id)),
+        estudios_vinculados=vinculados,
+        errores=errores or {},
+        familiar=familiar,
+        parentescos=PARENTESCOS,
+        patologias=listar_patologias(),
+        url_busqueda=url_for("snomed.terminos"),
+    )
+
+
+def _pedir_familiograma(paciente) -> None:
+    """Después del commit de un cambio de familiares: vuelve a pedir el familiograma (E42.4).
+
+    Si la API falla, el cambio ya está guardado y el detalle ofrece reintentar el familiograma.
+    """
+    try:
+        if reintentar_familiograma(paciente):
+            db.session.commit()
+    except ErrorDeIntegracion as error:
+        db.session.rollback()
+        log.warning(
+            "No se pudo generar el familiograma del paciente %s: %s", paciente.id, error.mensaje
+        )
+        flash("El familiograma quedó pendiente; podés reintentarlo desde el detalle.", "aviso")
+
+
 def _paciente_o_404(paciente_id: int):
     paciente = paciente_del_medico(paciente_id, g.usuario)
     if paciente is None:
@@ -224,23 +345,7 @@ def _formulario(datos: DatosDeAlta, errores: dict[str, str] | None = None):
         familiares=familiares,
         patologias_activas=listar_patologias(solo_activas=True),
         patologias=listar_patologias(),
-        parentescos=(
-            "madre",
-            "padre",
-            "hermano",
-            "hermana",
-            "hijo",
-            "hija",
-            "abuelo",
-            "abuela",
-            "nieto",
-            "nieta",
-            "tio",
-            "tia",
-            "primo",
-            "prima",
-            "otro",
-        ),
+        parentescos=PARENTESCOS,
         url_busqueda=url_for("snomed.terminos"),
         url_transcripcion=url_for("pacientes.transcribir"),
     )
