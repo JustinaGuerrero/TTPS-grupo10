@@ -8,7 +8,7 @@ Revisá solo esto y citá archivo y línea:
 - ¿Cada episodio del escenario está implementado y tiene un test?
 - ¿Cada ruta tiene @login_required y el rol correcto? Las únicas rutas sin sesión permitidas son:
   /login y el registro (públicas); POST /bot/telegram (valida el secreto del header
-  X-Telegram-Bot-Api-Secret-Token); POST /fedex/retiros/<token> (se autentica con el token).
+  X-Telegram-Bot-Api-Secret-Token).
   Cualquier otra ruta sin los decoradores es un error.
 - ¿Cada formulario POST lleva el campo csrf_token? ¿Alguna ruta usa @csrf.exempt sin validar a quien llama?
 - ¿Los estados cambian solo con cambiar_estado()?

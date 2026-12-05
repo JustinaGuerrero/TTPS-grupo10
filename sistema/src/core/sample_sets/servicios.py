@@ -170,12 +170,14 @@ def buscar(sample_set_id: int) -> SampleSet | None:
     return db.session.get(SampleSet, sample_set_id)
 
 
-def listar(pagina: int = 1) -> Pagina[FilaDeSampleSet]:
+def listar(pagina: int = 1, estado: EstadoSampleSet | None = None) -> Pagina[FilaDeSampleSet]:
     """Los sample sets, del más nuevo al más viejo, con su cantidad de muestras y si tienen un
-    Pompe urgente."""
-    resultado = paginar(
-        sa.select(SampleSet).order_by(SampleSet.id.desc()), pagina, SAMPLE_SETS_POR_PAGINA
-    )
+    Pompe urgente. Con `estado`, solo los que están en ese estado (E30.1: los pendientes de
+    retiro)."""
+    consulta = sa.select(SampleSet).order_by(SampleSet.id.desc())
+    if estado is not None:
+        consulta = consulta.where(SampleSet.estado == estado)
+    resultado = paginar(consulta, pagina, SAMPLE_SETS_POR_PAGINA)
     ids = [sample_set.id for sample_set in resultado.items]
     conteo = sa.select(
         Muestra.sample_set_id,

@@ -1,17 +1,21 @@
-"""Controlador de los sample sets (E28 y E29), del administrativo.
+"""Controlador de los sample sets (E28, E29 y E30), del administrativo.
 
 - GET /sample-sets: los sample sets, del más nuevo al más viejo, con su estado, la cantidad de
-  muestras y si tienen un Pompe urgente.
+  muestras y si tienen un Pompe urgente. Con ?estado=pendiente_retiro, solo los que esperan el
+  retiro de FedEx (E30.1).
 - GET /sample-sets/<id>: el sample set con sus muestras, su autorización ministerial y el link a
   su historial de cambios.
 - POST /sample-sets/<id>/autorizacion: pide (o vuelve a pedir) la autorización al Ministerio de un
   sample set Cerrado (E29, G8).
+- POST /sample-sets/<id>/retiro: programa el retiro de FedEx de un sample set Pendiente de retiro
+  con el día y la hora que elige el administrativo (E30).
 - GET /sample-sets/<id>/ccb.xlsx y GET /sample-sets/<id>/autorizacion.pdf: descargan el CCB y el
   PDF de autorización.
 
 Los sample sets se arman solos con la llegada de las muestras (E26).
 """
 
+from datetime import datetime, timedelta
 from io import BytesIO
 
 from flask import (
@@ -26,6 +30,7 @@ from flask import (
     url_for,
 )
 
+from src.core.calendario import hoy
 from src.core.database import db
 from src.core.estudios import TransicionInvalida
 from src.core.sample_sets import (
@@ -35,11 +40,14 @@ from src.core.sample_sets import (
     buscar,
     listar,
     muestras_de,
+    programar_retiro,
     solicitar_autorizacion,
     tiene_pompe_urgente,
 )
 from src.core.sample_sets.autorizacion import TIPO_XLSX
+from src.core.sample_sets.retiro import HORA_DE_CIERRE, PRIMERA_HORA
 from src.core.usuarios import roles
+from src.core.usuarios.modelos import Usuario
 from src.integraciones import storage
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
@@ -52,8 +60,13 @@ bp = Blueprint("sample_sets", __name__, url_prefix="/sample-sets")
 @rol_requerido(roles.ADMINISTRATIVO)
 def listado():
     pagina = request.args.get("pagina", 1, type=int)
+    estado = _estado_del_pedido(request.args.get("estado"))
     return render_template(
-        "sample_sets/listado.html", pagina=listar(pagina), maximo=MAXIMO_DE_MUESTRAS
+        "sample_sets/listado.html",
+        pagina=listar(pagina, estado),
+        maximo=MAXIMO_DE_MUESTRAS,
+        estado=estado,
+        pendiente_retiro=EstadoSampleSet.PENDIENTE_RETIRO,
     )
 
 
@@ -69,6 +82,15 @@ def detalle(sample_set_id: int):
         pompe_urgente=tiene_pompe_urgente(sample_set),
         maximo=MAXIMO_DE_MUESTRAS,
         cerrado=sample_set.estado == EstadoSampleSet.CERRADO,
+        puede_programar_retiro=sample_set.estado == EstadoSampleSet.PENDIENTE_RETIRO,
+        programado_por=(
+            db.session.get(Usuario, sample_set.retiro_programado_por)
+            if sample_set.retiro_programado_por
+            else None
+        ),
+        primera_hora=PRIMERA_HORA.strftime("%H:%M"),
+        ultima_hora=_ultimo_minuto().strftime("%H:%M"),
+        dia_minimo=hoy().isoformat(),
     )
 
 
@@ -98,6 +120,39 @@ def autorizacion(sample_set_id: int):
             "error",
         )
     return redirect(url_for("sample_sets.detalle", sample_set_id=sample_set_id))
+
+
+@bp.post("/<int:sample_set_id>/retiro")
+@login_required
+@rol_requerido(roles.ADMINISTRATIVO)
+def retiro(sample_set_id: int):
+    """E30.2 a E30.4: programa el retiro con FedEx en el día y la hora elegidos (hora de Argentina).
+
+    Si FedEx falla o rechaza el pedido, el sample set no cambia y se muestra el error.
+    """
+    sample_set = _sample_set_o_404(sample_set_id)
+    destino = redirect(url_for("sample_sets.detalle", sample_set_id=sample_set_id))
+    try:
+        fecha_hora = datetime.strptime(
+            f"{request.form.get('dia', '').strip()} {request.form.get('hora', '').strip()}",
+            "%Y-%m-%d %H:%M",
+        )
+    except ValueError:
+        flash("Elegí el día y la hora del retiro.", "error")
+        return destino
+    try:
+        programar_retiro(sample_set, fecha_hora, g.usuario)
+    except (ErrorDeSampleSet, ErrorDeIntegracion) as error:
+        db.session.rollback()
+        flash(str(error), "error")
+        return destino
+    db.session.commit()
+    flash(
+        f"Retiro programado para el {fecha_hora:%d/%m/%Y} a las {fecha_hora:%H:%M}. "
+        "FedEx pasa a retirar el sample set.",
+        "exito",
+    )
+    return destino
 
 
 @bp.get("/<int:sample_set_id>/ccb.xlsx")
@@ -134,6 +189,19 @@ def _descargar(sample_set, ruta: str | None, tipo: str, nombre: str):
         flash(error.mensaje, "error")
         return redirect(url_for("sample_sets.detalle", sample_set_id=sample_set.id))
     return send_file(BytesIO(contenido), mimetype=tipo, as_attachment=True, download_name=nombre)
+
+
+def _estado_del_pedido(valor: str | None) -> EstadoSampleSet | None:
+    """El estado del filtro del listado; un valor que no es un estado se ignora."""
+    try:
+        return EstadoSampleSet(valor) if valor else None
+    except ValueError:
+        return None
+
+
+def _ultimo_minuto():
+    """La última hora que acepta el formulario: un minuto antes del cierre (17:59)."""
+    return (datetime.combine(hoy(), HORA_DE_CIERRE) - timedelta(minutes=1)).time()
 
 
 def _sample_set_o_404(sample_set_id: int):

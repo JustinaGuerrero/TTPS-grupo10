@@ -726,7 +726,7 @@ Convenciones usadas:
 
 1. El administrativo consulta los sample sets pendientes de retiro.
 2. El administrativo elige un día y una hora hábiles para el retiro.
-3. El administrativo envía a FedEx el día, la hora y la URL del sample set.
+3. El administrativo envía a FedEx el día, la hora y el lugar del retiro (la dirección del laboratorio central), y el sistema guarda la URL de estado que devuelve FedEx.
 4. El sistema cambia el sample set a Retiro programado.
 
 ## E31 · Despachar sample set

@@ -42,6 +42,37 @@
         <span class="text-body-secondary">Se pide cuando el sample set se cierra.</span>
       {% endif %}
     </dd>
+    <dt class="col-sm-3">Retiro de FedEx</dt>
+    <dd class="col-sm-9" id="retiro">
+      {% if sample_set.retiro_programado_para %}
+        Programado para el {{ sample_set.retiro_programado_para | fecha_hora }} ·
+        lo programó {{ programado_por.nombre_completo if programado_por else "el sistema" }}
+        el {{ sample_set.retiro_programado_en | fecha_hora }}
+        {% if sample_set.url_estado_retiro %}
+          · <a href="{{ sample_set.url_estado_retiro }}" target="_blank" rel="noopener noreferrer"
+               id="url-estado-retiro">Ver el estado en FedEx</a>
+        {% endif %}
+      {% elif puede_programar_retiro %}
+        <form method="post" class="row g-2 align-items-end"
+              action="{{ url_for('sample_sets.retiro', sample_set_id=sample_set.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-auto">
+            <label for="dia" class="form-label mb-1">Día (lunes a viernes)</label>
+            <input type="date" class="form-control" id="dia" name="dia" min="{{ dia_minimo }}" required>
+          </div>
+          <div class="col-auto">
+            <label for="hora" class="form-label mb-1">Hora ({{ primera_hora }} a {{ ultima_hora }})</label>
+            <input type="time" class="form-control" id="hora" name="hora"
+                   min="{{ primera_hora }}" max="{{ ultima_hora }}" required>
+          </div>
+          <div class="col-auto">
+            <button type="submit" class="btn btn-primary">Programar el retiro</button>
+          </div>
+        </form>
+      {% else %}
+        <span class="text-body-secondary">Se programa cuando el Ministerio autoriza el sample set.</span>
+      {% endif %}
+    </dd>
   </dl>
 
   {% if not muestras %}

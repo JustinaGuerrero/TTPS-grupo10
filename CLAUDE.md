@@ -58,7 +58,6 @@ apigen/ es nuestra API de bioinformática (módulo 5): no se modifica desde el s
 - Toda ruta lleva @login_required y @rol_requerido(...), salvo las rutas sin sesión, que son solo estas:
   - /login y el registro (E01, E02): públicas.
   - POST /bot/telegram (E22): @csrf.exempt; valida el secreto del header X-Telegram-Bot-Api-Secret-Token.
-  - POST /fedex/retiros/<token> (E31): @csrf.exempt; se autentica con el token del retiro.
 - Todo `<form method="post">` lleva `<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">`
   (un fetch, el header X-CSRFToken). Sin token, el POST responde 400.
 
