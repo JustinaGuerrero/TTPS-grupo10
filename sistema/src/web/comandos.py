@@ -7,6 +7,8 @@
 - `poetry run flask bot simular <chat_id> <texto>`: simula un mensaje al bot de mensajería (E22).
 - `poetry run flask obra-social simular <codigo> autorizar|rechazar`: hace de la obra social en el
   módulo de obras sociales (G22).
+- `poetry run flask cuotas demo`: un paciente de demo con un plan de 6 cuotas: 3 pagadas, 2 vencidas
+  y 1 pendiente (E47).
 """
 
 import os
@@ -16,7 +18,7 @@ import click
 import sqlalchemy as sa
 from flask import Flask, current_app
 
-from src.core import coberturas, demo, migraciones, muestras, seeds
+from src.core import coberturas, cuotas, demo, migraciones, muestras, seeds
 from src.core.database import db
 from src.core.estudios import EstadoEstudio, Estudio
 from src.integraciones.base import ErrorDeIntegracion
@@ -149,6 +151,35 @@ def registrar(app: Flask) -> None:
             raise click.ClickException(error.mensaje) from None
         click.echo(f"La solicitud del estudio {codigo} quedó {resultado.estado} en el módulo.")
         click.echo("El sistema la toma con: flask tarea respuestas_obras_sociales")
+
+    @app.cli.group("cuotas")
+    def grupo_cuotas():
+        """Cuotas con Mercado Pago (E46 y E47)."""
+
+    @grupo_cuotas.command("demo")
+    def demo_de_cuotas():
+        """Crea un paciente de demo con un plan de 6 cuotas: 3 pagadas, 2 vencidas y 1 pendiente.
+
+        El plan se arma como si fuera de hace 125 días y los pagos no pasan por Mercado Pago.
+        """
+        contrasena = _contrasena_de_seeds()
+        try:
+            estudio = demo.crear_paciente_de_demo(EstadoEstudio.PRESUPUESTADO, contrasena)
+            plan = cuotas.crear_plan_de_demo(estudio)
+        except demo.DemoImposible as error:
+            db.session.rollback()
+            raise click.ClickException(str(error)) from None
+        except ErrorDeIntegracion as error:
+            db.session.rollback()
+            raise click.ClickException(error.mensaje) from None
+        db.session.commit()
+        datos = cuotas.resumen(plan)
+        click.echo(
+            f"Estudio {estudio.codigo}: plan de {plan.cantidad_cuotas} cuotas, {datos.pagadas} "
+            f"pagadas, {datos.vencidas} vencidas y {datos.pendientes} pendiente."
+        )
+        click.echo(f"Paciente: {estudio.paciente.usuario.email} (contraseña de SEEDS_CONTRASENA).")
+        click.echo("El administrativo lo ve en «Cuotas».")
 
 
 def _contrasena_de_seeds() -> str:
