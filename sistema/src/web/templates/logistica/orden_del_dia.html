@@ -16,9 +16,17 @@
       {{ orden.paradas | selectattr("retirado_en") | list | length }} de {{ orden.paradas | length }} centros retirados
     </p>
 
-    {% if siguiente is none %}
+    {% if orden.llegada_en %}
+      <div class="alert alert-success" id="llegada-registrada">
+        Llegada registrada el {{ orden.llegada_en | fecha_hora }}.
+      </div>
+    {% elif siguiente is none %}
       <div class="alert alert-success" id="recorrido-completo">
-        Retiraste las muestras de todos los centros. Llevalas al laboratorio central.
+        Retiraste las muestras de todos los centros. Llevalas al laboratorio central y registrá la llegada.
+        <form method="post" action="{{ url_for('logistica.registrar_llegada_al_laboratorio') }}" class="mt-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-success btn-lg w-100">Registrar llegada al laboratorio</button>
+        </form>
       </div>
     {% else %}
       <p class="small text-body-secondary">

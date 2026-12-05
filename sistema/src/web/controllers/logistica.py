@@ -2,6 +2,8 @@
 
 - Transportista: ve su orden de hoy en el celular y registra el retiro en cada centro, en el
   orden fijo del recorrido. Una parada que no es de su orden responde 404.
+- Transportista (E26): registra la llegada al laboratorio central; el sistema arma el sample set
+  y, si se cerró, pide la autorización ministerial.
 - Transportista (E25.1): el celular informa su ubicación cada 2 minutos mientras la orden está en
   curso; se guarda solo la última.
 - Administrativo (E25.2 a E25.4): busca el estudio de un paciente y ve en el mapa dónde está la
@@ -20,6 +22,7 @@ from src.core.calendario import hoy
 from src.core.database import db
 from src.core.estudios import TransicionInvalida
 from src.core.logistica.servicios import (
+    ErrorDeLlegada,
     ErrorDeRetiro,
     ErrorDeUbicacion,
     SinOrdenEnCurso,
@@ -30,10 +33,13 @@ from src.core.logistica.servicios import (
     muestras_retiradas,
     orden_de_hoy,
     ordenes_de,
+    registrar_llegada,
     registrar_retiro,
     siguiente_parada,
     ubicar_muestra,
 )
+from src.core.sample_sets import ErrorDeSampleSet
+from src.core.sample_sets.autorizacion import solicitar_autorizacion
 from src.core.usuarios import roles
 from src.web.helpers.auth import login_required, rol_requerido
 
@@ -99,6 +105,40 @@ def registrar_retiro_de_parada(posicion: int):
     db.session.commit()
     cantidad = f"{len(estudios)} muestra{'s' if len(estudios) != 1 else ''}"
     flash(f"Registraste el retiro de {cantidad} en {parada.centro.nombre}.", "exito")
+    return redirect(url_for("logistica.orden_del_dia"))
+
+
+@bp.post("/orden-del-dia/llegada")
+@login_required
+@rol_requerido(roles.TRANSPORTISTA)
+def registrar_llegada_al_laboratorio():
+    """E26: registra la llegada, pasa los estudios a En laboratorio central y arma el sample set.
+
+    Si el sample set se cerró, la autorización ministerial se pide después del commit: si el
+    Ministerio falla, la llegada queda registrada y los administrativos reciben el aviso.
+    """
+    orden = orden_de_hoy(g.usuario)
+    if orden is None:
+        abort(404)
+    try:
+        cerrados = registrar_llegada(orden, g.usuario)
+        db.session.commit()
+    except (ErrorDeLlegada, ErrorDeSampleSet, TransicionInvalida) as error:
+        db.session.rollback()
+        flash(str(error), "error")
+        return redirect(url_for("logistica.orden_del_dia"))
+
+    sin_autorizar = False
+    for sample_set in cerrados:
+        resultado = solicitar_autorizacion(sample_set)
+        db.session.commit()
+        sin_autorizar = sin_autorizar or not resultado.autorizado
+    flash("Registraste la llegada al laboratorio central.", "exito")
+    if sin_autorizar:
+        flash(
+            "La autorización del Ministerio quedó pendiente: avisamos a los administrativos.",
+            "aviso",
+        )
     return redirect(url_for("logistica.orden_del_dia"))
 
 

@@ -28,6 +28,8 @@ from src.core.muestras.servicios import centros_con_muestras_listas
 from src.core.notificaciones import notificar
 from src.core.pacientes.modelos import Paciente
 from src.core.provincias import Provincia, listar_provincias
+from src.core.sample_sets.modelos import SampleSet
+from src.core.sample_sets.servicios import agregar_muestra
 from src.core.turnos.modelos import TurnoExtraccion
 from src.core.usuarios import listar_activos_por_rol, roles
 from src.core.usuarios.modelos import Transportista, Usuario
@@ -43,6 +45,10 @@ LABORATORIO_CENTRAL = optimizacion.Coordenada(Decimal("-34.921400"), Decimal("-5
 
 class ErrorDeRetiro(ValueError):
     """No se puede registrar el retiro; el mensaje se muestra al transportista."""
+
+
+class ErrorDeLlegada(ValueError):
+    """No se puede registrar la llegada al laboratorio; el mensaje es para el transportista."""
 
 
 @dataclass
@@ -385,3 +391,54 @@ def ubicar_muestra(busqueda: str) -> UbicacionDeMuestra | None:
     resultado.longitud = perfil.longitud
     resultado.ubicacion_en = perfil.ubicacion_en
     return resultado
+
+
+# --- E26 Registrar llegada al laboratorio central ---------------------------------------------
+
+
+def registrar_llegada(
+    orden: OrdenDelDia, transportista: Usuario, ahora: datetime | None = None
+) -> list[SampleSet]:
+    """E26.2 a E26.4: el transportista registra la llegada con todas las muestras que retiró.
+
+    Los estudios pasan de En camino a En laboratorio central y cada muestra entra al sample set
+    en armado (ARMAR SAMPLE SET, E28), todo en la misma transacción. Solo se registra una vez,
+    en la orden propia de hoy y con todas las paradas retiradas: lanza ErrorDeLlegada si no.
+
+    Devuelve los sample sets que se cerraron al agregar las muestras (con 10, o con un Pompe
+    urgente); puede ser más de uno. Quien llama hace el commit y, después, pide la autorización
+    ministerial de cada uno con solicitar_autorizacion (E29). No hace commit.
+    """
+    ahora = ahora or ahora_en_argentina()
+    if orden.transportista_id != transportista.id:
+        raise ErrorDeLlegada("Solo el transportista de la orden registra su llegada.")
+    if orden.fecha != hoy():
+        raise ErrorDeLlegada("La llegada se registra en la orden de hoy.")
+    if orden.llegada_en is not None:
+        raise ErrorDeLlegada("Ya registraste la llegada al laboratorio central.")
+    pendientes = [parada for parada in orden.paradas if parada.retirado_en is None]
+    if pendientes:
+        raise ErrorDeLlegada(
+            f"Todavía falta retirar en {pendientes[0].centro.nombre}: registrá la llegada "
+            "cuando hayas pasado por todos los centros."
+        )
+
+    muestras = list(
+        db.session.scalars(
+            sa.select(Muestra).where(Muestra.orden_del_dia_id == orden.id).order_by(Muestra.id)
+        )
+    )
+    cerrados = []
+    for muestra in muestras:
+        cambiar_estado(
+            muestra.estudio,
+            EstadoEstudio.EN_LABORATORIO_CENTRAL,
+            transportista,
+            motivo="Llegada al laboratorio central",
+        )
+        cerrado = agregar_muestra(muestra, transportista)
+        if cerrado is not None:
+            cerrados.append(cerrado)
+    orden.llegada_en = ahora
+    db.session.flush()
+    return cerrados
