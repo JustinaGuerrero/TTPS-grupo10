@@ -16,6 +16,10 @@ CONTRASENA_DE_SEEDS_POR_DEFECTO = "prueba1234"
 # Remitente de los mails en desarrollo y tests cuando MAIL_DEFAULT_SENDER está vacío.
 REMITENTE_DE_PRUEBA = "Exoma clínico <no-responder@exoma.test>"
 
+# Pesos por dólar para las cuotas (E46, G26) en desarrollo y tests cuando
+# MERCADOPAGO_COTIZACION_USD está vacía. Es un valor de prueba, no la cotización real.
+COTIZACION_DE_PRUEBA = "1000.00"
+
 
 def _bool(nombre: str, por_defecto: bool = False) -> bool:
     valor = os.getenv(nombre)
@@ -80,6 +84,10 @@ class Config:
         # salen por mail SMTP.
         self.AVISOS_URL = os.getenv("AVISOS_URL")
         self.AVISOS_KEY = os.getenv("AVISOS_KEY")
+        # Mercado Pago (E46, G26): access token de un usuario vendedor de prueba (solo en .env) y
+        # pesos por dólar con que se arman los planes de cuotas.
+        self.MERCADOPAGO_ACCESS_TOKEN = os.getenv("MERCADOPAGO_ACCESS_TOKEN")
+        self.MERCADOPAGO_COTIZACION_USD = os.getenv("MERCADOPAGO_COTIZACION_USD")
         # Secreto que Telegram manda en X-Telegram-Bot-Api-Secret-Token al webhook del bot (E22).
         self.TELEGRAM_WEBHOOK_SECRET = os.getenv("TELEGRAM_WEBHOOK_SECRET")
         self.USE_MOCKS = _bool("USE_MOCKS")
@@ -100,6 +108,7 @@ class DevelopmentConfig(Config):
         if not self.SECRET_KEY:
             self.SECRET_KEY = "dev-no-usar-en-produccion"
         self.SEEDS_CONTRASENA = self.SEEDS_CONTRASENA or CONTRASENA_DE_SEEDS_POR_DEFECTO
+        self.MERCADOPAGO_COTIZACION_USD = self.MERCADOPAGO_COTIZACION_USD or COTIZACION_DE_PRUEBA
 
 
 class TestingConfig(Config):
@@ -119,6 +128,9 @@ class TestingConfig(Config):
         # Sin módulo de avisos aunque el .env de quien corre los tests lo tenga: el mail sale por
         # SMTP (mail.record_messages()). Los tests del módulo lo configuran a mano.
         self.AVISOS_URL = None
+        # Mercado Pago no se llama nunca: USE_MOCKS=1 y una cotización fija para las cuentas.
+        self.MERCADOPAGO_ACCESS_TOKEN = None
+        self.MERCADOPAGO_COTIZACION_USD = COTIZACION_DE_PRUEBA
         self.TELEGRAM_WEBHOOK_SECRET = "secreto-del-bot-de-tests"
         # Sesiones en memoria: cada app de test empieza sin sesiones y no deja archivos.
         self.SESSION_CACHELIB = SimpleCache()
