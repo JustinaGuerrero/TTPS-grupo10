@@ -1,10 +1,10 @@
-"""Historia clínica del paciente: quién la puede ver y cómo da acceso el paciente (E48, G29).
+"""Historia clínica del paciente: quién la puede ver, cómo da acceso el paciente (E48) y cómo la
+consulta el médico (E49), según G29.
 
 La historia clínica la ven, solo para leer, el médico tratante del paciente y los médicos
 tratantes a los que el paciente les dio acceso. El paciente los elige de la lista de médicos
 tratantes activos, varios a la vez, y no puede quitar un acceso. Cada acceso queda en el registro
-de cambios del paciente (E43) y se le avisa al médico. La consulta de la historia clínica es de
-E49.
+de cambios del paciente (E43) y se le avisa al médico.
 
 Ninguna función hace commit: lo decide el controlador.
 """
@@ -14,13 +14,15 @@ from dataclasses import dataclass
 from datetime import datetime
 
 import sqlalchemy as sa
-from sqlalchemy.orm import contains_eager, joinedload
+from sqlalchemy.orm import contains_eager, joinedload, selectinload
 
 from src.core.auditoria import Accion, Entidad, registrar
 from src.core.database import db
+from src.core.estudios.analisis_patologias import AnalisisPatologia
+from src.core.estudios.modelos import Analisis, Estudio
 from src.core.historia_clinica.modelos import AccesoHistoriaClinica
 from src.core.notificaciones import notificar
-from src.core.pacientes.modelos import Paciente
+from src.core.pacientes.modelos import DiagnosticoPresuntivo, Familiar, Paciente, PacienteSintoma
 from src.core.usuarios import roles
 from src.core.usuarios.modelos import Medico, Usuario
 
@@ -47,6 +49,38 @@ class MedicoHabilitado:
     @property
     def nombre(self) -> str:
         return self.usuario.nombre_completo
+
+
+@dataclass(frozen=True)
+class PacienteVisible:
+    """E49.1: un paciente cuya historia clínica puede ver el médico."""
+
+    paciente: Paciente
+    # True si es su paciente; False si el paciente le dio acceso.
+    es_propio: bool
+    # Desde cuándo tiene acceso; None para sus propios pacientes.
+    desde: datetime | None = None
+
+
+@dataclass(frozen=True)
+class AnalisisDeLaHistoria:
+    """Un análisis del estudio con el resultado de cada patología."""
+
+    analisis: Analisis
+    patologias: list[AnalisisPatologia]
+
+
+@dataclass(frozen=True)
+class HistoriaClinica:
+    """E49.3 y E49.4: todo lo que se muestra de la historia clínica del paciente."""
+
+    paciente: Paciente
+    # El estudio del paciente (hay uno solo, O20), o None si todavía no tiene.
+    estudio: Estudio | None
+    analisis: list[AnalisisDeLaHistoria]
+    # Estudio de cada familiar que es paciente del laboratorio, por id del familiar.
+    estudios_de_familiares: dict[int, Estudio]
+    medicos: list[MedicoHabilitado]
 
 
 def link_de_la_historia(paciente: Paciente) -> str:
@@ -210,6 +244,112 @@ def puede_ver(usuario: Usuario, paciente: Paciente) -> bool:
         )
     )
     return bool(db.session.scalar(consulta))
+
+
+def pacientes_visibles(medico: Usuario, busqueda: str = "") -> list[PacienteVisible]:
+    """E49.1: los pacientes del médico y los que le dieron acceso, por apellido y nombre.
+
+    `busqueda` filtra por nombre, apellido o DNI. Un usuario que no es médico tratante activo no
+    ve ninguno.
+    """
+    if not _es_medico_tratante_activo(medico):
+        return []
+    acceso = (
+        sa.select(AccesoHistoriaClinica.paciente_id, AccesoHistoriaClinica.dado_en)
+        .where(AccesoHistoriaClinica.medico_id == medico.id)
+        .subquery()
+    )
+    consulta = (
+        sa.select(Paciente, acceso.c.dado_en)
+        .join(Paciente.usuario)
+        .outerjoin(acceso, acceso.c.paciente_id == Paciente.id)
+        .where(sa.or_(Paciente.medico_tratante_id == medico.id, acceso.c.paciente_id.is_not(None)))
+        .options(contains_eager(Paciente.usuario))
+        .order_by(sa.func.lower(Usuario.apellido), sa.func.lower(Usuario.nombre), Paciente.id)
+    )
+    texto = (busqueda or "").strip()
+    if texto:
+        patron = f"%{_escapar(texto)}%"
+        consulta = consulta.where(
+            sa.or_(
+                Paciente.dni.ilike(patron, escape="\\"),
+                sa.func.concat(Usuario.nombre, " ", Usuario.apellido).ilike(patron, escape="\\"),
+                sa.func.concat(Usuario.apellido, " ", Usuario.nombre).ilike(patron, escape="\\"),
+            )
+        )
+    return [
+        PacienteVisible(
+            paciente=paciente,
+            es_propio=paciente.medico_tratante_id == medico.id,
+            desde=None if paciente.medico_tratante_id == medico.id else dado_en,
+        )
+        for paciente, dado_en in db.session.execute(consulta)
+    ]
+
+
+def buscar_paciente(paciente_id: int) -> Paciente | None:
+    """El paciente con sus datos clínicos y familiares, para la historia clínica."""
+    consulta = (
+        sa.select(Paciente)
+        .where(Paciente.id == paciente_id)
+        .options(
+            joinedload(Paciente.usuario),
+            selectinload(Paciente.sintomas).joinedload(PacienteSintoma.termino),
+            selectinload(Paciente.diagnosticos_presuntivos).joinedload(
+                DiagnosticoPresuntivo.patologia
+            ),
+            selectinload(Paciente.familiares).options(
+                selectinload(Familiar.sintomas), selectinload(Familiar.patologias)
+            ),
+        )
+    )
+    return db.session.scalars(consulta).one_or_none()
+
+
+def historia_de(paciente: Paciente) -> HistoriaClinica:
+    """E49.3 y E49.4: los datos, el estudio con sus análisis y resultados, los familiares y los
+    médicos que pueden ver la historia clínica. Solo lee."""
+    estudio = db.session.scalars(
+        sa.select(Estudio).where(Estudio.paciente_id == paciente.id).order_by(Estudio.id)
+    ).first()
+    analisis = []
+    if estudio is not None:
+        for fila in estudio.analisis:
+            patologias = db.session.scalars(
+                sa.select(AnalisisPatologia)
+                .where(AnalisisPatologia.analisis_id == fila.id)
+                .options(joinedload(AnalisisPatologia.patologia))
+                .order_by(AnalisisPatologia.patologia_id)
+            ).all()
+            analisis.append(AnalisisDeLaHistoria(fila, list(patologias)))
+    vinculados = {
+        familiar.paciente_vinculado_id: familiar.id
+        for familiar in paciente.familiares
+        if familiar.paciente_vinculado_id is not None
+    }
+    estudios_de_familiares = {}
+    if vinculados:
+        for otro in db.session.scalars(
+            sa.select(Estudio).where(Estudio.paciente_id.in_(vinculados))
+        ):
+            estudios_de_familiares[vinculados[otro.paciente_id]] = otro
+    return HistoriaClinica(
+        paciente=paciente,
+        estudio=estudio,
+        analisis=analisis,
+        estudios_de_familiares=estudios_de_familiares,
+        medicos=medicos_habilitados(paciente),
+    )
+
+
+def analisis_del_paciente(paciente: Paciente, analisis_id: int) -> Analisis | None:
+    """El análisis, solo si es del estudio del paciente."""
+    consulta = (
+        sa.select(Analisis)
+        .join(Analisis.estudio)
+        .where(Analisis.id == analisis_id, Estudio.paciente_id == paciente.id)
+    )
+    return db.session.scalars(consulta).one_or_none()
 
 
 def descripcion_del_medico(medico: Medico) -> str:

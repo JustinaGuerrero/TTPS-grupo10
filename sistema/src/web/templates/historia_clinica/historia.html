@@ -1,0 +1,143 @@
+{% extends "layout.html" %}
+
+{% set paciente = historia.paciente %}
+
+{% block title %}Historia clínica de {{ paciente.usuario.nombre_completo }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">{{ paciente.usuario.nombre_completo }}</h1>
+      <p class="text-body-secondary mb-0">
+        Historia clínica · DNI {{ paciente.dni }} ·
+        {% if es_propio %}Tu paciente{% else %}Te dio acceso para consultarla{% endif %}
+      </p>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('historia_clinica.historias') }}">Volver a historias clínicas</a>
+  </div>
+
+  <section class="card shadow-sm mb-3" id="datos">
+    <div class="card-header">Datos del paciente</div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Fecha de nacimiento</dt>
+        <dd class="col-sm-9">{{ paciente.fecha_nacimiento.strftime("%d/%m/%Y") }}</dd>
+        <dt class="col-sm-3">Teléfono y mail</dt>
+        <dd class="col-sm-9">{{ paciente.usuario.telefono or "Sin teléfono" }} · {{ paciente.usuario.email }}</dd>
+        <dt class="col-sm-3">Médico tratante</dt>
+        <dd class="col-sm-9">{{ paciente.medico_tratante.usuario.nombre_completo }}</dd>
+        <dt class="col-sm-3">Tipo de sospecha</dt>
+        <dd class="col-sm-9">{{ paciente.tipo_sospecha.value|capitalize }}</dd>
+        <dt class="col-sm-3">Resumen de historia clínica</dt>
+        <dd class="col-sm-9" id="resumen">{{ paciente.resumen_historia_clinica }}</dd>
+        <dt class="col-sm-3">Diagnóstico presuntivo</dt>
+        <dd class="col-sm-9" id="diagnostico">
+          {% for diagnostico in paciente.diagnosticos_presuntivos %}
+            <span class="badge text-bg-primary">{{ diagnostico.patologia.nombre }}</span>
+          {% else %}Sin diagnóstico presuntivo.{% endfor %}
+        </dd>
+        <dt class="col-sm-3">Síntomas</dt>
+        <dd class="col-sm-9 mb-0" id="sintomas">
+          {% for sintoma in paciente.sintomas %}
+            <span class="badge text-bg-secondary">{{ sintoma.termino.termino }}</span>
+          {% else %}Sin síntomas cargados.{% endfor %}
+        </dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-3" id="familiares">
+    <div class="card-header">Familiares</div>
+    <div class="card-body">
+      {% if paciente.familiares %}
+        <div class="list-group list-group-flush">
+          {% for familiar in paciente.familiares %}
+            <article class="list-group-item px-0">
+              <h2 class="h6 mb-1">{{ familiar.nombre }} · {{ familiar.parentesco|capitalize }}</h2>
+              {% set estudio_del_familiar = historia.estudios_de_familiares.get(familiar.id) %}
+              {% if estudio_del_familiar %}
+                <p class="small mb-1">Es paciente del laboratorio: estudio {{ estudio_del_familiar.codigo }} · {{ estudio_del_familiar.estado.nombre }}</p>
+              {% endif %}
+              <p class="small mb-1">
+                Síntomas:
+                {% for sintoma in familiar.sintomas %}{{ sintoma.termino.termino }}{% if not loop.last %}, {% endif %}{% else %}ninguno informado{% endfor %}
+              </p>
+              <p class="small mb-0">
+                Diagnósticos:
+                {% for diagnostico in familiar.patologias %}{{ diagnostico.patologia.nombre }}{% if not loop.last %}, {% endif %}{% else %}ninguno informado{% endfor %}
+              </p>
+            </article>
+          {% endfor %}
+        </div>
+      {% else %}
+        <p class="text-body-secondary mb-0">No se informaron familiares.</p>
+      {% endif %}
+      {% if paciente.familiograma_path %}
+        <a class="btn btn-outline-primary btn-sm mt-3" id="descargar-familiograma"
+           href="{{ url_for('historia_clinica.familiograma', paciente_id=paciente.id) }}">Descargar familiograma PDF</a>
+      {% elif paciente.familiares %}
+        <p class="small text-body-secondary mt-3 mb-0">El familiograma todavía no está disponible.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-3" id="estudio">
+    <div class="card-header">Estudio</div>
+    <div class="card-body">
+      {% if historia.estudio %}
+        {% set estudio = historia.estudio %}
+        <p class="mb-3">
+          <span class="fw-semibold">{{ estudio.codigo }}</span> · {{ estudio.estado.nombre }}
+          {% if estudio.pompe_urgente %}<span class="badge text-bg-danger ms-1">Pompe urgente</span>{% endif %}
+        </p>
+        {% for fila in historia.analisis %}
+          {% set analisis = fila.analisis %}
+          <article class="border rounded p-3 mb-2" id="analisis-{{ analisis.numero }}">
+            <div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+              <div>
+                <h2 class="h6 mb-1">
+                  Análisis n.° {{ analisis.numero }}{% if analisis.tipo.value == "reanalisis" %} · Reanálisis{% endif %}
+                </h2>
+                {% if analisis.resultado %}
+                  <p class="mb-1">Resultado: <span class="fw-semibold">{{ analisis.resultado|capitalize }}</span> · {{ analisis.finalizado_en | fecha_hora }}</p>
+                  {% if analisis.fecha_reevaluacion %}
+                    <p class="small mb-1">Reevaluar a partir del {{ analisis.fecha_reevaluacion.strftime("%d/%m/%Y") }}.</p>
+                  {% endif %}
+                {% else %}
+                  <p class="text-body-secondary mb-1">Sin resultado todavía.</p>
+                {% endif %}
+                {% if fila.patologias %}
+                  <p class="small mb-0">
+                    {% for patologia in fila.patologias %}{{ patologia.patologia.nombre }}{% if patologia.resultado %}: {{ patologia.resultado|capitalize }}{% endif %}{% if not loop.last %} · {% endif %}{% endfor %}
+                  </p>
+                {% endif %}
+              </div>
+              {% if analisis.resultado_path %}
+                <a class="btn btn-outline-primary btn-sm"
+                   href="{{ url_for('historia_clinica.resultado', paciente_id=paciente.id, analisis_id=analisis.id) }}">Descargar resultado PDF</a>
+              {% endif %}
+            </div>
+          </article>
+        {% endfor %}
+      {% else %}
+        <p class="text-body-secondary mb-0">El paciente todavía no tiene un estudio.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-3" id="medicos">
+    <div class="card-header">Quiénes pueden ver esta historia clínica</div>
+    <ul class="list-group list-group-flush">
+      {% for medico in historia.medicos %}
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+          <span>{{ medico.nombre }} <span class="small text-body-secondary">· Matrícula {{ medico.matricula }}</span></span>
+          {% if medico.es_tratante %}
+            <span class="badge text-bg-primary">Médico tratante</span>
+          {% else %}
+            <span class="small text-body-secondary">Con acceso desde el {{ medico.desde | fecha_hora }}</span>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endblock %}

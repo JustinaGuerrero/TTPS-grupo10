@@ -1,27 +1,56 @@
-"""Controlador de la historia clínica (E48 Dar acceso a la historia clínica), del paciente.
+"""Controlador de la historia clínica (G29).
 
+Del paciente (E48 Dar acceso a la historia clínica):
 - GET /historia-clinica: «Mi historia clínica». Quiénes la pueden ver (su médico tratante y los
   médicos con acceso) y la lista de médicos tratantes para darles acceso, con búsqueda (?q=).
 - POST /historia-clinica/accesos: da acceso a los médicos elegidos (medico_id, uno o varios).
   Pide confirmar, porque el acceso no se quita.
 
-E49 agrega acá la vista del médico tratante (/historias-clinicas).
+Del médico tratante (E49 Consultar historia clínica), solo para leer:
+- GET /historias-clinicas: sus pacientes y los que le dieron acceso, con búsqueda (?q=).
+- GET /historias-clinicas/<id>: la historia clínica del paciente y los médicos que la pueden ver.
+- GET /historias-clinicas/<id>/familiograma.pdf y
+  GET /historias-clinicas/<id>/analisis/<analisis_id>/resultado.pdf: las descargas.
+Un paciente cuya historia clínica el médico no puede ver responde 404, igual que uno inexistente.
+
 El controlador valida la forma del pedido, llama a core, decide el commit y renderiza.
 """
 
-from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
+import logging
+from io import BytesIO
+
+from flask import (
+    Blueprint,
+    abort,
+    flash,
+    g,
+    redirect,
+    render_template,
+    request,
+    send_file,
+    url_for,
+)
 
 from src.core.database import db
 from src.core.historia_clinica import (
     MEDICOS_POR_BUSQUEDA,
     ErrorDeAcceso,
+    analisis_del_paciente,
+    buscar_paciente,
     dar_acceso,
+    historia_de,
     medicos_disponibles,
     medicos_habilitados,
     paciente_del_usuario,
+    pacientes_visibles,
+    puede_ver,
 )
 from src.core.usuarios import roles
+from src.integraciones import storage
+from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
+
+log = logging.getLogger(__name__)
 
 bp = Blueprint("historia_clinica", __name__)
 
@@ -69,8 +98,90 @@ def dar_acceso_a_medicos():
     return redirect(volver)
 
 
+# --- E49 Consultar historia clínica, del médico tratante ----------------------------------------
+
+
+@bp.get("/historias-clinicas")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def historias():
+    """E49.1: los pacientes cuya historia clínica puede ver el médico."""
+    busqueda = request.args.get("q", "").strip()
+    return render_template(
+        "historia_clinica/listado.html",
+        pacientes=pacientes_visibles(g.usuario, busqueda),
+        busqueda=busqueda,
+    )
+
+
+@bp.get("/historias-clinicas/<int:paciente_id>")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def historia(paciente_id: int):
+    """E49.2 a E49.4: la historia clínica, solo para leer, y quiénes la pueden ver."""
+    paciente = _paciente_visible_o_404(paciente_id)
+    return render_template(
+        "historia_clinica/historia.html",
+        historia=historia_de(paciente),
+        es_propio=paciente.medico_tratante_id == g.usuario.id,
+    )
+
+
+@bp.get("/historias-clinicas/<int:paciente_id>/familiograma.pdf")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def familiograma(paciente_id: int):
+    """E49.3: descarga el familiograma del paciente."""
+    paciente = _paciente_visible_o_404(paciente_id)
+    if not paciente.familiograma_path:
+        abort(404)
+    return _descargar(
+        paciente.familiograma_path,
+        f"familiograma-{paciente.dni}.pdf",
+        url_for("historia_clinica.historia", paciente_id=paciente.id),
+        "El familiograma todavía no está disponible.",
+    )
+
+
+@bp.get("/historias-clinicas/<int:paciente_id>/analisis/<int:analisis_id>/resultado.pdf")
+@login_required
+@rol_requerido(roles.MEDICO_TRATANTE)
+def resultado(paciente_id: int, analisis_id: int):
+    """E49.3: descarga el PDF del resultado de un análisis del estudio del paciente."""
+    paciente = _paciente_visible_o_404(paciente_id)
+    analisis = analisis_del_paciente(paciente, analisis_id)
+    if analisis is None or not analisis.resultado_path:
+        abort(404)
+    return _descargar(
+        analisis.resultado_path,
+        f"{analisis.estudio.codigo}-resultado-{analisis.numero}.pdf",
+        url_for("historia_clinica.historia", paciente_id=paciente.id),
+        "El PDF del resultado todavía no está disponible.",
+    )
+
+
 def _paciente_o_404():
     paciente = paciente_del_usuario(g.usuario)
     if paciente is None:
         abort(404)
     return paciente
+
+
+def _paciente_visible_o_404(paciente_id: int):
+    """El paciente, solo si el médico logueado puede ver su historia clínica (G29)."""
+    paciente = buscar_paciente(paciente_id)
+    if paciente is None or not puede_ver(g.usuario, paciente):
+        abort(404)
+    return paciente
+
+
+def _descargar(ruta: str, nombre: str, volver: str, sin_archivo: str):
+    try:
+        contenido = storage.bajar(ruta)
+    except ErrorDeIntegracion as error:
+        log.warning("No se pudo descargar %s: %s", ruta, error.mensaje)
+        flash(sin_archivo if error.status == 404 else error.mensaje, "error")
+        return redirect(volver)
+    return send_file(
+        BytesIO(contenido), mimetype="application/pdf", as_attachment=True, download_name=nombre
+    )
