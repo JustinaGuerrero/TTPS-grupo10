@@ -80,6 +80,9 @@ erDiagram
     obras_sociales ||--o{ coberturas : "cubre"
     coberturas ||--o{ demandas_reautorizacion : "reclama"
     estudios ||--o{ pagos : "recibe"
+    estudios ||--o| planes_de_pago : "se paga con"
+    planes_de_pago ||--|{ cuotas : "se divide en"
+    cuotas |o--o| pagos : "se paga con"
     cupones |o--o| pagos : "descuenta"
     usuarios ||--o{ cupones : "genera (gerente médico)"
     medicos |o--o{ cupones : "recibe"
@@ -658,9 +661,57 @@ La nueva respuesta de la obra social se guarda en `coberturas` y en `historial_e
 | descuento_usd | numeric(10,2) | | Por defecto 0 |
 | pagado_en | timestamptz | | |
 
-**Restricciones:** único (`estudio_id`, `tipo`): un solo pago de cada tipo, sin cuotas. Con cobertura parcial (supuesto O3) hay un pago de obra social y otro particular por la diferencia, que el paciente hace con el estudio todavía en Pendiente de autorización (ver `coberturas`). El estudio pasa a Habilitado para turno cuando los pagos y el descuento cubren el total del presupuesto.
+**Restricciones:** un solo pago de obra social por estudio (índice único parcial `pagos_un_pago_de_obra_social`). Pagos particulares hay uno por cada cuota pagada (E46, ver `cuotas`); el cupón y su descuento van en el pago de la primera cuota. Con cobertura parcial (supuesto O3) hay un pago de obra social y el plan de cuotas es por la diferencia, que el paciente arma con el estudio todavía en Pendiente de autorización (ver `coberturas`). El estudio pasa a Habilitado para turno con la primera cuota pagada (G25).
 
-**Escenarios:** E14, E15, E17.
+**Escenarios:** E14, E15, E17, E46.
+
+## planes_de_pago
+
+**LEL:** Plan de pago.
+
+El importe final del estudio dividido en 1, 3 o 6 cuotas mensuales sin interés (E46, G24 a G28). Uno por estudio.
+
+| Atributo | Tipo | Clave | Descripción |
+|---|---|---|---|
+| id | bigint | PK | |
+| estudio_id | bigint | UK, FK → estudios | |
+| cantidad_cuotas | smallint | | 1, 3 o 6 |
+| total_usd | numeric(10,2) | | Lo que paga el paciente: el presupuesto menos el cupón, o la diferencia de la cobertura |
+| cupon_id | bigint | UK, FK → cupones | Cupón aplicado al armar el plan; se vence al pagar la primera cuota (G28). Nulo si no hay |
+| descuento_usd | numeric(10,2) | | Por defecto 0 |
+| cotizacion_usd | numeric(12,2) | | Pesos por dólar del día en que se armó el plan; queda fija (G26) |
+| armado_por | bigint | FK → usuarios | El paciente |
+| armado_en | timestamptz | | |
+
+**Restricciones:** `cupon_id` no nulo o `descuento_usd` = 0.
+
+**Escenarios:** E46, E47.
+
+## cuotas
+
+**LEL:** Cuota.
+
+Cada cuota se paga aparte en Mercado Pago (Checkout Pro, ambiente de prueba), en pesos. El estado (pagada, vencida o pendiente) no se guarda: se calcula con la fecha (G24).
+
+| Atributo | Tipo | Clave | Descripción |
+|---|---|---|---|
+| id | bigint | PK | |
+| plan_id | bigint | FK → planes_de_pago | |
+| numero | smallint | | De 1 a 6 |
+| importe_usd | numeric(10,2) | | Cuotas iguales; la última ajusta los centavos |
+| importe_ars | numeric(14,2) | | `importe_usd` por la cotización del plan |
+| vencimiento | date | | La primera, el día que se arma el plan; las demás, el mismo día de cada mes (o el último del mes) |
+| referencia | text | UK | `external_reference` del pago en Mercado Pago |
+| mp_preferencia_id | text | | Preferencia de Checkout Pro. Nulo hasta que el paciente va a pagar |
+| mp_pago_id | text | UK | Pago aprobado de Mercado Pago. Nulo si está impaga |
+| pago_id | bigint | UK, FK → pagos | El pago particular de la cuota. Nulo si está impaga |
+| pagada_en | timestamptz | | |
+
+**Restricciones:** único (`plan_id`, `numero`); `pago_id`, `mp_pago_id` y `pagada_en` son nulos o no nulos a la vez.
+
+**Índices:** las cuotas impagas, para la tarea que consulta los pagos cada 30 minutos (G27).
+
+**Escenarios:** E46, E47.
 
 ## cupones
 
