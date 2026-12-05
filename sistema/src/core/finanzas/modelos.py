@@ -23,7 +23,7 @@ class TipoPago(StrEnum):
 
 
 class Pago(Base):
-    """Pago de un estudio: uno de cada tipo, sin cuotas."""
+    """Pago de un estudio. Uno solo de obra social; uno particular por cada cuota pagada (E46)."""
 
     __tablename__ = "pagos"
 
