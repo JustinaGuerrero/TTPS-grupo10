@@ -18,6 +18,16 @@
     <h1 class="h3 mb-0">Estudio {{ estudio.codigo }}</h1>
     <span class="badge text-bg-primary fs-6" id="estado-actual">{{ estudio.estado.nombre }}</span>
     {% if estudio.pompe_urgente %}<span class="badge text-bg-danger">Pompe urgente</span>{% endif %}
+    {% if not es_paciente %}
+      <div class="ms-auto d-flex flex-wrap gap-2">
+        {% if estudio.estado == "finalizado" %}
+          <a class="btn btn-primary" id="solicitar-reanalisis"
+             href="{{ url_for('historial.reanalisis', estudio_id=estudio.id) }}">Solicitar reanálisis</a>
+        {% endif %}
+        <a class="btn btn-outline-secondary" id="historial-de-cambios"
+           href="{{ url_for('auditoria.historial', entidad='estudio', entidad_id=estudio.id) }}">Historial de cambios</a>
+      </div>
+    {% endif %}
   </div>
 
   <div class="row g-3">
