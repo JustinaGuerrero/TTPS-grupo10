@@ -629,7 +629,7 @@ Convenciones usadas:
 - **Precondición:** el transportista completó la orden del día.
 - **Restricción:** se asume que toda muestra retirada llega.
 
-**Actores:** Transportista, Administrativo, Sistema.
+**Actores:** Transportista, Sistema.
 
 **Recursos:** Muestra, Laboratorio central, Estudio.
 
@@ -638,9 +638,7 @@ Convenciones usadas:
 1. El transportista entrega las muestras en el laboratorio central.
 2. El transportista registra la llegada con todas las muestras recolectadas.
 3. El sistema cambia esos estudios a En laboratorio central.
-4. El administrativo registra el volumen de cada muestra.
-5. Si una muestra tiene menos de 2 ml, el administrativo realiza SOLICITAR NUEVA EXTRACCIÓN.
-6. El sistema realiza ARMAR SAMPLE SET con las muestras válidas.
+4. El sistema realiza ARMAR SAMPLE SET con las muestras recibidas.
 
 ## E27 · Solicitar nueva extracción
 
