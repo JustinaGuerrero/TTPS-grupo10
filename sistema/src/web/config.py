@@ -86,6 +86,10 @@ class Config:
         self.AVISOS_KEY = os.getenv("AVISOS_KEY")
         # Mercado Pago (E46, G26): access token de un usuario vendedor de prueba (solo en .env) y
         # pesos por dólar con que se arman los planes de cuotas.
+        # CDSS (módulo 4, E44): sugiere la patología según los síntomas. Sin CDSS_URL se usa la
+        # dirección del módulo (docs/apis/cdss.md); la clave del grupo va solo en .env.
+        self.CDSS_URL = os.getenv("CDSS_URL")
+        self.CDSS_KEY = os.getenv("CDSS_KEY")
         self.MERCADOPAGO_ACCESS_TOKEN = os.getenv("MERCADOPAGO_ACCESS_TOKEN")
         self.MERCADOPAGO_COTIZACION_USD = os.getenv("MERCADOPAGO_COTIZACION_USD")
         # Secreto que Telegram manda en X-Telegram-Bot-Api-Secret-Token al webhook del bot (E22).
