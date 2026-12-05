@@ -24,6 +24,7 @@ from src.core.coberturas import (
     rechazar,
     solicitar,
 )
+from src.core.cuotas import PlanDePago
 from src.core.database import db
 from src.core.estudios import EstadoEstudio, Estudio, HistorialEstado
 from src.core.finanzas import AsientoFinanciero, Pago, TipoAsiento, TipoPago
@@ -31,6 +32,7 @@ from src.core.notificaciones import Aviso
 from src.core.obras_sociales import ObraSocial
 from src.core.pagos import ErrorDePago, importe_final, pagar_particular, presupuesto_de
 from src.core.usuarios import roles
+from src.integraciones import mercadopago
 from src.integraciones import obras_sociales as api_de_obras_sociales
 from src.integraciones.base import ErrorDeIntegracion
 
@@ -481,9 +483,17 @@ def test_el_administrativo_autoriza_y_el_paciente_paga_la_diferencia(
     pago = client.get(f"/estudios/{estudio_id}/pago")
     assert "Cubre tu obra social" in pago.text
     assert "¿Tenés un cupón de descuento?" not in pago.text
-    assert (
-        client.post(f"/estudios/{estudio_id}/pago", data={"importe": "150.00"}).status_code == 302
-    )
+    assert client.post(f"/estudios/{estudio_id}/plan", data={"cuotas": "1"}).status_code == 302
+    # La diferencia se paga con el plan de cuotas de Mercado Pago (E46).
+    with app.app_context():
+        plan = db.session.scalars(
+            sa.select(PlanDePago).where(PlanDePago.estudio_id == estudio_id)
+        ).one()
+        assert plan.total_usd == Decimal("150.00")
+        cuota = plan.cuotas[0]
+        id_de_pago = mercadopago.id_de_pago_de_prueba(True, cuota.referencia, cuota.importe_ars)
+        cuota_id = cuota.id
+    client.get(f"/cuotas/{cuota_id}/retorno", query_string={"payment_id": id_de_pago})
     with app.app_context():
         assert _estado_guardado(estudio_id) == EstadoEstudio.HABILITADO_TURNO
 
