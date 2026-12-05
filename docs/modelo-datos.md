@@ -882,7 +882,7 @@ Un estudio tiene una muestra por cada extracción: una nueva extracción (E27) a
 | retiro_programado_para | timestamptz | | Día y hora hábiles del retiro (E30). Nulo hasta programarlo |
 | retiro_programado_en | timestamptz | | Cuándo el administrativo programó el retiro |
 | retiro_programado_por | bigint | FK → usuarios | Administrativo |
-| token_retiro | text | UK | Parte secreta y aleatoria de la URL que invoca FedEx (E31). Nulo hasta programar el retiro |
+| url_estado_retiro | text | UK | URL donde se consulta el estado del retiro, la que devuelve FedEx al programarlo (E30). Nula hasta programar el retiro |
 | despachado_en | timestamptz | | |
 
 **Restricciones:**

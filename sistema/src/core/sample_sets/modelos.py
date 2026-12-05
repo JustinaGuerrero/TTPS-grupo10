@@ -1,7 +1,7 @@
 """Modelo del sample set. Mapea la tabla sample_sets de la migración de E22.
 
-Armar y cerrar el sample set (E28) está en servicios.py; autorizar, programar el retiro y despachar
-(E29 a E31) son de sus issues.
+Armar y cerrar el sample set (E28) está en servicios.py, pedir la autorización (E29) en
+autorizacion.py y programar el retiro con FedEx (E30) en retiro.py; despachar (E31) es de su issue.
 """
 
 from datetime import datetime
@@ -63,8 +63,8 @@ class SampleSet(Base):
     retiro_programado_para: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     retiro_programado_en: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
     retiro_programado_por: Mapped[int | None] = mapped_column(sa.ForeignKey("usuarios.id"))
-    # Parte secreta de la URL que invoca FedEx (E31).
-    token_retiro: Mapped[str | None] = mapped_column(unique=True)
+    # URL donde se consulta el estado del retiro, la que devuelve FedEx al programarlo (E30).
+    url_estado_retiro: Mapped[str | None] = mapped_column(unique=True)
     despachado_en: Mapped[datetime | None] = mapped_column(sa.DateTime(timezone=True))
 
     def __repr__(self) -> str:
