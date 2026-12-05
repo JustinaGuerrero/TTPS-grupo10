@@ -1,9 +1,10 @@
 """Sample sets: lotes de muestras que viajan a Corea (E28 a E31).
 
-El modelo es de E22; armar y cerrar el sample set es de E28 (servicios.py) y pedir la
-autorización ministerial, de E29 (autorizacion.py).
+El modelo es de E22; armar y cerrar el sample set es de E28 (servicios.py), pedir la
+autorización ministerial, de E29 (autorizacion.py) y programar el retiro con FedEx, de E30
+(retiro.py).
 
-servicios.py y autorizacion.py se cargan recién cuando se pide una de sus funciones: el modelo
+servicios.py, autorizacion.py y retiro.py se cargan recién cuando se pide una de sus funciones: el modelo
 Muestra importa SampleSet, y esos módulos importan Muestra, así que cargarlos acá formaría un
 import circular.
 """
@@ -28,6 +29,7 @@ _DE_AUTORIZACION = {
     "generar_ccb",
     "solicitar_autorizacion",
 }
+_DE_RETIRO = {"programar_retiro"}
 
 __all__ = [
     "COLUMNAS_DEL_CCB",
@@ -44,6 +46,7 @@ __all__ = [
     "generar_ccb",
     "listar",
     "muestras_de",
+    "programar_retiro",
     "solicitar_autorizacion",
     "tiene_pompe_urgente",
 ]
@@ -58,4 +61,8 @@ def __getattr__(nombre: str):
         from src.core.sample_sets import autorizacion
 
         return getattr(autorizacion, nombre)
+    if nombre in _DE_RETIRO:
+        from src.core.sample_sets import retiro
+
+        return getattr(retiro, nombre)
     raise AttributeError(f"module {__name__!r} has no attribute {nombre!r}")
