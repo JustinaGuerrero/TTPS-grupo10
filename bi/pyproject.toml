@@ -1,0 +1,33 @@
+[project]
+name = "bi-exoma"
+version = "0.1.0"
+description = "Data warehouse y ETL del tablero de BI del sistema de exoma (TTPS 2026, grupo 10)"
+authors = [
+    {name = "TTPS 2026 – grupo 10"}
+]
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    "sqlalchemy (>=2.0.36,<3.0.0)",
+    "psycopg[binary] (>=3.2.0,<4.0.0)",
+    "python-dotenv (>=1.0.1,<2.0.0)"
+]
+
+[tool.poetry]
+package-mode = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[dependency-groups]
+dev = [
+    "pytest (>=8.3.0,<10.0.0)",
+    "ruff (>=0.8.0,<1.0.0)"
+]
