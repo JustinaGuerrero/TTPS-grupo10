@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inicio{% endblock %} · Exoma clínico</title>
   {# Bootstrap 5.3.8 servido desde static/vendor: la app no depende de un CDN. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  {# Tema azul noche (#116): redefine los colores de Bootstrap y carga las tipografías de static/vendor/fonts. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
   {# Estilos o metadatos propios de cada página: ninguna pantalla tiene que editar el layout. #}
   {% block head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
+<body class="d-flex flex-column min-vh-100">
   {% macro item_de_menu(texto, endpoint) %}
     {# Activo en cualquier pantalla del módulo: "Usuarios" también en Dar de alta usuario. #}
     {% set activo = request.endpoint == endpoint or request.blueprint == endpoint.split(".")[0] %}
@@ -21,7 +23,14 @@
 
   <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark">
     <div class="container">
-      <a class="navbar-brand fw-semibold" href="{{ url_for('inicio.index') }}">Exoma clínico</a>
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="{{ url_for('inicio.index') }}">
+        {# Logo: hélice de ADN. Decorativo, el nombre ya está en el texto. #}
+        <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+          <rect width="30" height="30" rx="9" fill="#1e4b9e"/>
+          <path d="M10 6c0 6 10 6 10 12s-10 6-10 6M20 6c0 6-10 6-10 12s10 6 10 6" stroke="#7ce6c3" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <span>Exoma <span class="fw-normal text-body-secondary">clínico</span></span>
+      </a>
       {% if g.usuario %}
         <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
                 data-bs-target="#menu-principal" aria-controls="menu-principal"

@@ -1,0 +1,237 @@
+/*
+ * Tema "azul noche" del sistema (issue #116).
+ *
+ * Se apoya en el modo oscuro de Bootstrap (<html data-bs-theme="dark">): acá solo se redefinen las
+ * variables de color y se afinan algunos componentes, así que las pantallas no necesitan clases propias.
+ * Las tipografías están en static/vendor/fonts: la app no depende de Google Fonts ni de un CDN.
+ */
+
+/* --- Tipografías (Plus Jakarta Sans para el texto, JetBrains Mono para códigos y fechas) --- */
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/plus-jakarta-sans-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 500; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/plus-jakarta-sans-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 600; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/plus-jakarta-sans-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 700; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/plus-jakarta-sans-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family: "Plus Jakarta Sans"; font-weight: 800; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/plus-jakarta-sans-latin-800-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 400; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "JetBrains Mono"; font-weight: 500; font-style: normal; font-display: swap;
+  src: url("../vendor/fonts/jetbrains-mono-latin-500-normal.woff2") format("woff2"); }
+
+/* --- Paleta --- */
+:root,
+[data-bs-theme="dark"] {
+  --ex-fondo: #13224b;
+  --ex-fondo-lateral: #0e1a3e;
+  --ex-tarjeta: #1c2f63;
+  --ex-tarjeta-2: #162754;
+  --ex-campo: #0e1a3e;
+  --ex-menta: #7ce6c3;
+  --ex-menta-fuerte: #9cf0d4;
+  --ex-azul: #1e4b9e;
+  --ex-cian: #38bdf8;
+  --ex-texto: #e6ecfa;
+  --ex-texto-suave: #9aa9d0;
+  --ex-borde: rgba(255, 255, 255, 0.12);
+  --ex-urgente: #f472b6;
+}
+
+[data-bs-theme="dark"] {
+  --bs-font-sans-serif: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --bs-font-monospace: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --bs-body-bg: var(--ex-fondo);
+  --bs-body-bg-rgb: 19, 34, 75;
+  --bs-body-color: var(--ex-texto);
+  --bs-body-color-rgb: 230, 236, 250;
+  --bs-secondary-color: var(--ex-texto-suave);
+  --bs-secondary-bg: var(--ex-tarjeta-2);
+  --bs-tertiary-color: #7686b0;
+  --bs-tertiary-bg: var(--ex-fondo);
+  --bs-emphasis-color: #ffffff;
+  --bs-border-color: var(--ex-borde);
+  --bs-border-color-translucent: var(--ex-borde);
+  --bs-heading-color: #ffffff;
+  --bs-link-color: var(--ex-menta);
+  --bs-link-color-rgb: 124, 230, 195;
+  --bs-link-hover-color: var(--ex-menta-fuerte);
+  --bs-link-hover-color-rgb: 156, 240, 212;
+  --bs-primary: var(--ex-menta);
+  --bs-primary-rgb: 124, 230, 195;
+  --bs-primary-text-emphasis: var(--ex-menta);
+  --bs-primary-bg-subtle: rgba(124, 230, 195, 0.14);
+  --bs-primary-border-subtle: rgba(124, 230, 195, 0.35);
+  --bs-border-radius: 0.625rem;
+  --bs-border-radius-lg: 1rem;
+  --bs-focus-ring-color: rgba(124, 230, 195, 0.3);
+}
+
+/* --- Página --- */
+body {
+  background:
+    radial-gradient(900px 500px at 85% -10%, rgba(56, 189, 248, 0.2), transparent 60%),
+    radial-gradient(700px 500px at 30% 110%, rgba(124, 230, 195, 0.1), transparent 60%),
+    var(--ex-fondo);
+  background-attachment: fixed;
+  letter-spacing: -0.005em;
+}
+h1, h2, h3, .h1, .h2, .h3 { letter-spacing: -0.025em; font-weight: 800; }
+h4, h5, h6, .h4, .h5, .h6 { letter-spacing: -0.01em; font-weight: 700; }
+code, kbd, samp, pre, .font-monospace, .mono { font-family: var(--bs-font-monospace); }
+td, th { font-variant-numeric: tabular-nums; }
+
+/* --- Barra superior (hasta que el layout pase al menú lateral) --- */
+.navbar.bg-primary {
+  background: var(--ex-fondo-lateral) !important;
+  border-bottom: 1px solid var(--ex-borde);
+}
+
+/* --- Botones --- */
+.btn { font-weight: 600; transition: background-color 0.18s, border-color 0.18s, transform 0.18s, box-shadow 0.18s; }
+.btn:hover:not(:disabled):not(.disabled) { transform: translateY(-1px); }
+.btn-primary {
+  --bs-btn-color: #04201a;
+  --bs-btn-bg: var(--ex-menta);
+  --bs-btn-border-color: var(--ex-menta);
+  --bs-btn-hover-color: #04201a;
+  --bs-btn-hover-bg: var(--ex-menta-fuerte);
+  --bs-btn-hover-border-color: var(--ex-menta-fuerte);
+  --bs-btn-active-color: #04201a;
+  --bs-btn-active-bg: #6bd9b4;
+  --bs-btn-active-border-color: #6bd9b4;
+  --bs-btn-disabled-color: #04201a;
+  --bs-btn-disabled-bg: var(--ex-menta);
+  --bs-btn-disabled-border-color: var(--ex-menta);
+  --bs-btn-focus-shadow-rgb: 124, 230, 195;
+}
+.btn-primary:hover:not(:disabled):not(.disabled) { box-shadow: 0 10px 24px -10px rgba(124, 230, 195, 0.55); }
+.btn-outline-primary {
+  --bs-btn-color: var(--ex-menta);
+  --bs-btn-border-color: rgba(124, 230, 195, 0.5);
+  --bs-btn-hover-color: #04201a;
+  --bs-btn-hover-bg: var(--ex-menta);
+  --bs-btn-hover-border-color: var(--ex-menta);
+  --bs-btn-active-color: #04201a;
+  --bs-btn-active-bg: var(--ex-menta);
+  --bs-btn-active-border-color: var(--ex-menta);
+  --bs-btn-disabled-color: var(--ex-menta);
+  --bs-btn-disabled-border-color: var(--ex-menta);
+}
+.btn-outline-secondary, .btn-secondary {
+  --bs-btn-color: var(--ex-texto);
+  --bs-btn-bg: rgba(255, 255, 255, 0.04);
+  --bs-btn-border-color: rgba(255, 255, 255, 0.18);
+  --bs-btn-hover-color: #ffffff;
+  --bs-btn-hover-bg: rgba(255, 255, 255, 0.1);
+  --bs-btn-hover-border-color: rgba(124, 230, 195, 0.5);
+  --bs-btn-active-color: #ffffff;
+  --bs-btn-active-bg: rgba(255, 255, 255, 0.14);
+  --bs-btn-active-border-color: rgba(124, 230, 195, 0.5);
+  --bs-btn-disabled-color: var(--ex-texto-suave);
+  --bs-btn-disabled-border-color: rgba(255, 255, 255, 0.12);
+}
+.btn-success { --bs-btn-bg: #1f9d6b; --bs-btn-border-color: #1f9d6b; --bs-btn-hover-bg: #23b37b; --bs-btn-hover-border-color: #23b37b; }
+
+/* --- Texto y fondos con color --- */
+.text-primary { color: var(--ex-menta) !important; }
+.bg-primary { background-color: var(--ex-azul) !important; color: #ffffff !important; }
+.border-primary { border-color: var(--ex-menta) !important; }
+.text-bg-primary { color: #04201a !important; background-color: var(--ex-menta) !important; }
+.text-bg-light { color: var(--ex-texto) !important; background-color: rgba(255, 255, 255, 0.12) !important; }
+.text-bg-secondary { color: var(--ex-texto-suave) !important; background-color: rgba(255, 255, 255, 0.1) !important; }
+.text-body-secondary { color: var(--ex-texto-suave) !important; }
+.bg-body-tertiary { background-color: transparent !important; }
+
+/* --- Tarjetas: más claras que el fondo, con borde y brillo al pasar el mouse --- */
+.card {
+  --bs-card-bg: transparent;
+  --bs-card-border-color: var(--ex-borde);
+  --bs-card-cap-bg: rgba(255, 255, 255, 0.04);
+  --bs-card-border-radius: 1rem;
+  --bs-card-inner-border-radius: calc(1rem - 1px);
+  background: linear-gradient(160deg, var(--ex-tarjeta), var(--ex-tarjeta-2));
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.7);
+  transition: transform 0.22s ease, border-color 0.22s, box-shadow 0.22s;
+}
+.card.shadow-sm { box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 18px 40px -22px rgba(0, 0, 0, 0.7) !important; }
+/* Solo se levantan las tarjetas de lectura: las que tienen un formulario o una tabla se quedan quietas. */
+.card:not(:has(form, table)):hover {
+  transform: translateY(-3px);
+  border-color: rgba(124, 230, 195, 0.35);
+  box-shadow: 0 26px 50px -20px rgba(0, 0, 0, 0.85), 0 0 40px -10px rgba(124, 230, 195, 0.25) !important;
+}
+.card.border-primary { border-color: rgba(125, 211, 252, 0.45) !important;
+  background: radial-gradient(120% 140% at 100% 0%, rgba(56, 189, 248, 0.26), transparent 55%), linear-gradient(160deg, #1e4b9e, #14316e); }
+
+/* --- Tablas --- */
+.table {
+  --bs-table-bg: transparent;
+  --bs-table-color: var(--ex-texto);
+  --bs-table-border-color: rgba(255, 255, 255, 0.07);
+  --bs-table-hover-bg: rgba(124, 230, 195, 0.07);
+  --bs-table-hover-color: #ffffff;
+  --bs-table-striped-bg: rgba(255, 255, 255, 0.03);
+}
+/* La cabecera clara de Bootstrap (table-light) se vería blanca sobre el azul: se la deja translúcida. */
+.table-light, .table > .table-light > * > * {
+  --bs-table-color: var(--ex-texto-suave);
+  --bs-table-bg: rgba(255, 255, 255, 0.04);
+  --bs-table-border-color: rgba(255, 255, 255, 0.08);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+.table-hover > tbody > tr { transition: background-color 0.15s; }
+
+/* --- Formularios --- */
+.form-control, .form-select {
+  background-color: var(--ex-campo);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: var(--ex-texto);
+}
+.form-control:focus, .form-select:focus {
+  background-color: var(--ex-campo);
+  border-color: var(--ex-menta);
+  box-shadow: 0 0 0 0.2rem rgba(124, 230, 195, 0.2);
+  color: #ffffff;
+}
+.form-control::placeholder { color: #6d7ca6; }
+.form-control:disabled, .form-select:disabled { background-color: rgba(255, 255, 255, 0.04); }
+.form-check-input { background-color: var(--ex-campo); border-color: rgba(255, 255, 255, 0.3); }
+.form-check-input:checked { background-color: var(--ex-menta); border-color: var(--ex-menta); }
+.form-label { font-weight: 600; }
+
+/* --- Listas, alertas, paginación --- */
+.list-group {
+  --bs-list-group-bg: transparent;
+  --bs-list-group-border-color: rgba(255, 255, 255, 0.1);
+  --bs-list-group-action-hover-bg: rgba(124, 230, 195, 0.08);
+  --bs-list-group-action-hover-color: #ffffff;
+  --bs-list-group-active-bg: var(--ex-menta);
+  --bs-list-group-active-color: #04201a;
+  --bs-list-group-active-border-color: var(--ex-menta);
+}
+.list-group-item-primary { background-color: rgba(124, 230, 195, 0.14); color: var(--ex-menta); }
+.alert { border-radius: 0.75rem; }
+.alert-success { --bs-alert-bg: rgba(124, 230, 195, 0.1); --bs-alert-border-color: rgba(124, 230, 195, 0.3); --bs-alert-color: #bff3e0; }
+.alert-info { --bs-alert-bg: rgba(56, 189, 248, 0.1); --bs-alert-border-color: rgba(56, 189, 248, 0.3); --bs-alert-color: #bde8fb; }
+.alert-warning { --bs-alert-bg: rgba(251, 191, 36, 0.1); --bs-alert-border-color: rgba(251, 191, 36, 0.3); --bs-alert-color: #fbd36b; }
+.alert-danger { --bs-alert-bg: rgba(244, 114, 182, 0.1); --bs-alert-border-color: rgba(244, 114, 182, 0.3); --bs-alert-color: #f9a8d4; }
+.page-link { background-color: transparent; border-color: var(--ex-borde); color: var(--ex-texto); }
+.page-link:hover { background-color: rgba(255, 255, 255, 0.08); color: #ffffff; }
+.page-item.active .page-link { background-color: var(--ex-menta); border-color: var(--ex-menta); color: #04201a; }
+.page-item.disabled .page-link { background-color: transparent; color: #6d7ca6; }
+.badge { font-weight: 600; }
+.border, .border-top, .border-bottom { border-color: var(--ex-borde) !important; }
+
+/* --- Mapa de Leaflet: los controles y las atribuciones quedan claros sobre el mapa --- */
+.mapa { border-color: var(--ex-borde) !important; }
+.leaflet-container a { color: #1e4b9e; }
+
+/* --- Menos movimiento si el sistema operativo lo pide --- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  .card:hover, .btn:hover { transform: none !important; }
+}
