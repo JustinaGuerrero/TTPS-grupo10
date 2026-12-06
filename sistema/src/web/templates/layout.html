@@ -1,82 +1,131 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-bs-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Inicio{% endblock %} · Exoma clínico</title>
   {# Bootstrap 5.3.8 servido desde static/vendor: la app no depende de un CDN. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/css/bootstrap.min.css') }}">
+  {# Tema azul noche (#116): redefine los colores de Bootstrap y carga las tipografías de static/vendor/fonts. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/tema.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/menu_lateral.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/pantallas.css') }}">
   {# Estilos o metadatos propios de cada página: ninguna pantalla tiene que editar el layout. #}
   {% block head %}{% endblock %}
 </head>
-<body class="d-flex flex-column min-vh-100 bg-body-tertiary">
-  {% macro item_de_menu(texto, endpoint) %}
-    {# Activo en cualquier pantalla del módulo: "Usuarios" también en Dar de alta usuario. #}
-    {% set activo = request.endpoint == endpoint or request.blueprint == endpoint.split(".")[0] %}
+<body class="min-vh-100">
+  {# Logo: hélice de ADN. Decorativo, el nombre ya está en el texto. #}
+  {% macro logo() %}
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="none" aria-hidden="true">
+      <rect width="30" height="30" rx="9" fill="#1e4b9e"/>
+      <path d="M10 6c0 6 10 6 10 12s-10 6-10 6M20 6c0 6-10 6-10 12s10 6 10 6" stroke="#7ce6c3" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+    <span>Exoma <span class="fw-normal text-body-secondary">clínico</span></span>
+  {% endmacro %}
+
+  {# `exacto` es True si algún ítem del menú coincide con la pantalla actual: en ese caso solo ese ítem
+     queda activo. Si no, queda activo el que comparte módulo: "Usuarios" también en Dar de alta usuario. #}
+  {% macro item_de_menu(texto, endpoint, exacto) %}
+    {% if exacto %}
+      {% set activo = request.endpoint == endpoint %}
+    {% else %}
+      {% set activo = request.blueprint == endpoint.split(".")[0] %}
+    {% endif %}
     <li class="nav-item">
-      <a class="nav-link{% if activo %} active{% endif %}"{% if activo %} aria-current="page"{% endif %}
+      <a data-icono="{{ endpoint.replace('.', '-') }}" class="nav-link{% if activo %} active{% endif %}"{% if activo %} aria-current="page"{% endif %}
          href="{{ url_for(endpoint) }}">{{ texto }}</a>
     </li>
   {% endmacro %}
 
-  <nav class="navbar navbar-expand-lg bg-primary" data-bs-theme="dark">
-    <div class="container">
-      <a class="navbar-brand fw-semibold" href="{{ url_for('inicio.index') }}">Exoma clínico</a>
-      {% if g.usuario %}
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse"
-                data-bs-target="#menu-principal" aria-controls="menu-principal"
-                aria-expanded="false" aria-label="Abrir el menú">
-          <span class="navbar-toggler-icon"></span>
+  <div class="ex-app{% if not g.usuario %} ex-sin-sesion{% endif %}">
+    {% if g.usuario %}
+      {# En el celular el menú se abre desde este botón. #}
+      <header class="ex-barra d-lg-none">
+        <a class="ex-marca" href="{{ url_for('inicio.index') }}">{{ logo() }}</a>
+        <button class="btn btn-outline-secondary ex-hamburguesa" type="button" data-bs-toggle="offcanvas"
+                data-bs-target="#menu-principal" aria-controls="menu-principal" aria-label="Abrir el menú">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
         </button>
-        <div class="collapse navbar-collapse" id="menu-principal">
-          <ul class="navbar-nav me-auto">
-            {{ item_de_menu("Inicio", "inicio.index") }}
-            {% for item in menu %}
-              {{ item_de_menu(item.texto, item.endpoint) }}
-            {% endfor %}
-          </ul>
-          <div class="d-flex flex-column flex-lg-row align-items-start align-items-lg-center gap-2 py-2 py-lg-0">
-            {% set en_avisos = request.endpoint == "avisos.listar" %}
-            <a class="nav-link text-white{% if en_avisos %} fw-semibold{% endif %}"
-               {% if en_avisos %}aria-current="page"{% endif %}
-               href="{{ url_for('avisos.listar') }}">
-              Mis avisos
-              {% if avisos_sin_leer %}
-                <span class="badge rounded-pill text-bg-warning ms-1" id="avisos-sin-leer">
-                  {{ avisos_sin_leer }}<span class="visually-hidden"> sin leer</span>
+      </header>
+
+      <div class="ex-columna">
+        <aside class="offcanvas-lg offcanvas-start ex-lateral" tabindex="-1" id="menu-principal"
+               aria-label="Menú principal">
+          <div class="ex-lateral-interior">
+            <div class="d-flex align-items-center justify-content-between">
+              <a class="ex-marca" href="{{ url_for('inicio.index') }}">{{ logo() }}</a>
+              <button type="button" class="btn-close d-lg-none" data-bs-dismiss="offcanvas"
+                      data-bs-target="#menu-principal" aria-label="Cerrar el menú"></button>
+            </div>
+
+            {% set hay_exacto = request.endpoint == "inicio.index"
+               or (menu | selectattr("endpoint", "equalto", request.endpoint) | list | length) > 0 %}
+            {% set grupo_actual = namespace(nombre="") %}
+            <ul class="nav flex-column ex-menu">
+              {{ item_de_menu("Inicio", "inicio.index", hay_exacto) }}
+              {% for item in menu %}
+                {# Los ítems de un mismo grupo van seguidos en MENU_POR_ROL (helpers/menu.py). #}
+                {% if item.grupo and item.grupo != grupo_actual.nombre %}
+                  {% set grupo_actual.nombre = item.grupo %}
+                  <li class="ex-grupo" role="presentation">{{ item.grupo }}</li>
+                {% endif %}
+                {{ item_de_menu(item.texto, item.endpoint, hay_exacto) }}
+              {% endfor %}
+            </ul>
+
+            <div class="ex-lateral-pie">
+              {% set en_avisos = request.endpoint == "avisos.listar" %}
+              <a data-icono="avisos-listar" class="nav-link{% if en_avisos %} active{% endif %}"
+                 {% if en_avisos %}aria-current="page"{% endif %}
+                 href="{{ url_for('avisos.listar') }}">
+                <span class="me-auto">Mis avisos</span>
+                {% if avisos_sin_leer %}
+                  <span class="badge rounded-pill text-bg-primary ms-1" id="avisos-sin-leer">
+                    {{ avisos_sin_leer }}<span class="visually-hidden"> sin leer</span>
+                  </span>
+                {% endif %}
+              </a>
+              <div class="ex-usuario">
+                <span class="ex-iniciales" aria-hidden="true">{{ g.usuario.nombre_completo.split() | map("first") | list | batch(2) | first | join | upper }}</span>
+                <span class="ex-usuario-texto">
+                  <strong>{{ g.usuario.nombre_completo }}</strong>
+                  <small>{{ g.usuario.rol.nombre }}</small>
                 </span>
-              {% endif %}
-            </a>
-            <span class="navbar-text text-white ms-lg-2">
-              {{ g.usuario.nombre_completo }}
-              <span class="badge text-bg-light ms-1">{{ g.usuario.rol.nombre }}</span>
-            </span>
-            <form method="post" action="{{ url_for('autenticacion.cerrar_sesion') }}">
-              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-              <button type="submit" class="btn btn-outline-light btn-sm">Cerrar sesión</button>
-            </form>
+              </div>
+              <form method="post" action="{{ url_for('autenticacion.cerrar_sesion') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-secondary btn-sm w-100">Cerrar sesión</button>
+              </form>
+            </div>
           </div>
-        </div>
-      {% endif %}
-    </div>
-  </nav>
-
-  <main class="container py-4 flex-grow-1">
-    {# Categorías de flash: exito, error, aviso e info. #}
-    {% set clase_de_alerta = {"exito": "success", "error": "danger", "aviso": "warning"} %}
-    {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
-      <div class="alert alert-{{ clase_de_alerta.get(categoria, 'info') }} alert-dismissible fade show" role="alert">
-        {{ mensaje }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+        </aside>
       </div>
-    {% endfor %}
+    {% else %}
+      <header class="ex-barra">
+        <a class="ex-marca" href="{{ url_for('inicio.index') }}">{{ logo() }}</a>
+      </header>
+    {% endif %}
 
-    {% block content %}{% endblock %}
-  </main>
+    <div class="ex-contenido">
+      <main class="ex-principal flex-grow-1">
+        {# Categorías de flash: exito, error, aviso e info. #}
+        {% set clase_de_alerta = {"exito": "success", "error": "danger", "aviso": "warning"} %}
+        {% for categoria, mensaje in get_flashed_messages(with_categories=true) %}
+          <div class="alert alert-{{ clase_de_alerta.get(categoria, 'info') }} alert-dismissible fade show" role="alert">
+            {{ mensaje }}
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+          </div>
+        {% endfor %}
 
-  <footer class="py-3 text-center text-body-secondary small">
-    Laboratorio central · Sistema de exoma clínico
-  </footer>
+        {% block content %}{% endblock %}
+      </main>
+
+      <footer class="py-3 text-center text-body-secondary small">
+        Laboratorio central · Sistema de exoma clínico
+      </footer>
+    </div>
+  </div>
 
   <script src="{{ url_for('static', filename='vendor/bootstrap/js/bootstrap.bundle.min.js') }}"></script>
   {# Scripts propios de cada página, por ejemplo js/formularios.js. #}

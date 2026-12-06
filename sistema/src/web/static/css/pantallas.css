@@ -1,0 +1,91 @@
+
+/* --- Pantallas con tarjetas: detalle del sample set, inicio y orden del día (#116) --- */
+.ex-etiqueta { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ex-texto-suave); }
+.ex-cifra { margin: 0.6rem 0 0.5rem; font-size: 2rem; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: #ffffff; }
+.ex-cifra-chica { font-size: 1.5rem; }
+.ex-cifra-de { font-size: 1.1rem; font-weight: 600; color: var(--ex-texto-suave); }
+.card.ex-destacada {
+  background: radial-gradient(120% 140% at 100% 0%, rgba(56, 189, 248, 0.28), transparent 55%), linear-gradient(160deg, #1e4b9e, #14316e);
+  border-color: rgba(125, 211, 252, 0.3);
+}
+.ex-destacada .ex-etiqueta { color: #a5d8ff; }
+.ex-destacada .ex-cifra { color: var(--ex-menta); }
+
+/* Segmentos de muestras: lleno, urgente (rosa) o vacío. */
+.ex-tubos { display: flex; gap: 5px; margin-top: 0.9rem; }
+.ex-tubo { flex: 1 1 0; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.14); transition: transform 0.2s; }
+.ex-tubo.lleno { background: var(--ex-menta); }
+.ex-tubo.urgente { background: var(--ex-urgente); box-shadow: 0 0 12px rgba(244, 114, 182, 0.6); }
+.ex-tubo:hover { transform: scaleY(1.9); }
+
+/* Recorrido del sample set: 5 pasos con punto y tramo. */
+.ex-recorrido { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.75rem; }
+.ex-recorrido li { padding: 0.6rem; margin: -0.6rem; border-radius: 0.75rem; transition: background-color 0.18s; }
+.ex-recorrido li:hover { background: rgba(255, 255, 255, 0.05); }
+.ex-recorrido-linea { display: flex; align-items: center; gap: 0.5rem; }
+.ex-recorrido-punto { width: 1.4rem; height: 1.4rem; flex: 0 0 1.4rem; border-radius: 50%; border: 2px solid #3b4f85; box-sizing: border-box; }
+.ex-recorrido-tramo { flex: 1; height: 2px; background: #33457c; }
+.ex-recorrido li:last-child .ex-recorrido-tramo { background: transparent; }
+.ex-recorrido li.hecho .ex-recorrido-punto { background: var(--ex-menta); border-color: var(--ex-menta); }
+.ex-recorrido li.hecho .ex-recorrido-tramo { background: var(--ex-menta); }
+.ex-recorrido li.actual .ex-recorrido-punto { border-color: var(--ex-menta); background: radial-gradient(circle, var(--ex-menta) 35%, transparent 40%); box-shadow: 0 0 0 5px rgba(124, 230, 195, 0.16); }
+.ex-recorrido-nombre { margin-top: 0.5rem; font-size: 0.8125rem; font-weight: 600; color: #c9d4f0; }
+.ex-recorrido li.actual .ex-recorrido-nombre { color: var(--ex-menta); font-weight: 700; }
+.ex-recorrido-fecha { font-size: 0.75rem; color: var(--ex-texto-suave); }
+@media (max-width: 767.98px) {
+  .ex-recorrido { grid-template-columns: 1fr; gap: 1rem; }
+  .ex-recorrido-tramo { display: none; }
+  .ex-recorrido li { display: grid; grid-template-columns: 1.4rem 1fr; column-gap: 0.75rem; }
+  .ex-recorrido-linea { grid-row: span 2; }
+  .ex-recorrido-nombre { margin-top: 0; }
+}
+
+/* Orden del día del transportista: progreso y tarjetas unidas por una línea. */
+.ex-progreso { display: flex; gap: 5px; }
+.ex-progreso span { flex: 1; height: 6px; border-radius: 3px; background: rgba(255, 255, 255, 0.14); }
+.ex-progreso span.hecho { background: var(--ex-menta); }
+.ex-paradas { margin: 1rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 1.75rem; }
+.ex-parada { position: relative; overflow: visible; }
+.ex-parada + .ex-parada::before {
+  content: ""; position: absolute; left: 2rem; top: -1.75rem; width: 3px; height: 1.75rem; border-radius: 2px;
+  background: repeating-linear-gradient(#3b4f85 0 4px, transparent 4px 8px);
+}
+.ex-parada.hecha + .ex-parada::before { background: var(--ex-menta); box-shadow: 0 0 10px rgba(124, 230, 195, 0.5); }
+.ex-parada-numero { width: 2.1rem; height: 2.1rem; flex: 0 0 2.1rem; border-radius: 0.7rem; display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 800; background: rgba(255, 255, 255, 0.08); color: #c9d4f0; }
+.ex-parada.hecha .ex-parada-numero { background: rgba(124, 230, 195, 0.16); color: var(--ex-menta); }
+.ex-parada.siguiente { background: radial-gradient(120% 140% at 100% 0%, rgba(56, 189, 248, 0.28), transparent 55%), linear-gradient(160deg, #1e4b9e, #14316e); border-color: rgba(125, 211, 252, 0.35); }
+.ex-parada.siguiente .ex-parada-numero { background: var(--ex-menta); color: #04201a; }
+.ex-parada.hecha { opacity: 0.85; }
+.ex-parada:hover { transform: none !important; }
+.min-w-0 { min-width: 0; }
+
+/* Inicio: accesos directos. */
+.ex-acceso { color: inherit; }
+.ex-acceso-icono { width: 2.4rem; height: 2.4rem; flex: 0 0 2.4rem; border-radius: 0.75rem; background: rgba(124, 230, 195, 0.12); position: relative; }
+.ex-acceso-icono::before { content: ""; position: absolute; inset: 0.6rem; background-color: var(--ex-menta);
+  -webkit-mask: var(--ex-icono, none) center / contain no-repeat; mask: var(--ex-icono, none) center / contain no-repeat; }
+.ex-acceso-flecha { color: var(--ex-texto-suave); transition: transform 0.18s, color 0.18s; }
+.ex-acceso:hover .ex-acceso-flecha { transform: translateX(4px); color: var(--ex-menta); }
+
+.ex-acceso[data-icono^="inicio"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2011l9-8%209%208v9a1%201%200%200%201-1%201h-5v-6H9v6H4a1%201%200%200%201-1-1z'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="pagos"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%203h12v18l-3-2-3%202-3-2-3%202z%20M9%208h6%20M9%2012h6'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="coberturas"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%203l8%203v6c0%205-3.5%208-8%209-4.5-1-8-4-8-9V6z'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="cuotas"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='6'%20width='18'%20height='12'%20rx='2'/%3E%3Cpath%20d='M3%2010h18'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="logistica-ordenes"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2'/%3E%3Ccircle%20cx='18'%20cy='18'%20r='2'/%3E%3Cpath%20d='M8%206h6a3%203%200%200%201%200%206h-4a3%203%200%200%200%200%206h6'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="logistica-orden_del_dia"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='6'%20cy='6'%20r='2'/%3E%3Ccircle%20cx='18'%20cy='18'%20r='2'/%3E%3Cpath%20d='M8%206h6a3%203%200%200%201%200%206h-4a3%203%200%200%200%200%206h6'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="logistica-seguimiento"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M12%2021s-6-5.5-6-11a6%206%200%200%201%2012%200c0%205.5-6%2011-6%2011z'/%3E%3Ccircle%20cx='12'%20cy='10'%20r='2'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="sample_sets"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%203h6%20M10%203v6l-5%209a2%202%200%200%200%202%203h10a2%202%200%200%200%202-3l-5-9V3'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="datos_crudos"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M7%203h7l5%205v13H7z%20M14%203v5h5'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="bot"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%205h16v11H9l-5%204z'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="chatbot"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M4%205h16v11H9l-5%204z'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="historial"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%206h11M9%2012h11M9%2018h11M4.5%206h.01M4.5%2012h.01M4.5%2018h.01'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="cupones"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='7'%20width='18'%20height='10'%20rx='2'/%3E%3Cpath%20d='M9%207v10'%20stroke-dasharray='2%202'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="turnos"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Crect%20x='3'%20y='5'%20width='18'%20height='16'%20rx='2'/%3E%3Cpath%20d='M3%2010h18M8%203v4M16%203v4'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="historia_clinica"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M7%203h7l5%205v13H7z%20M14%203v5h5M10%2014h6M13%2011v6'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="pacientes"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='9'%20cy='8'%20r='3'/%3E%3Cpath%20d='M3%2020c0-3%203-5%206-5s6%202%206%205M16%205a3%203%200%200%201%200%206M18%2015c2%20.6%203%202.4%203%205'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="bioinformatica"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M10%204c0%205%208%205%208%208s-8%203-8%208M16%204c0%205-8%205-8%208s8%203%208%208'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="patologias"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M3%2012h4l2-6%204%2012%202-6h6'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="usuarios"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Ccircle%20cx='12'%20cy='8'%20r='4'/%3E%3Cpath%20d='M4%2021c0-4%203.5-6%208-6s8%202%208%206'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="auditoria"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M9%2011l3%203%207-7M5%205h8M5%2012h2M5%2019h14'/%3E%3C/svg%3E"); }
+.ex-acceso[data-icono^="avisos-listar"] { --ex-icono: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2024%2024'%20fill='none'%20stroke='black'%20stroke-width='1.8'%20stroke-linecap='round'%20stroke-linejoin='round'%3E%3Cpath%20d='M6%2016v-5a6%206%200%200%201%2012%200v5l2%202H4zM10%2021h4'/%3E%3C/svg%3E"); }

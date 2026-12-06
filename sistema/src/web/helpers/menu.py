@@ -17,6 +17,9 @@ from src.core.usuarios import Usuario, roles
 class ItemDeMenu(NamedTuple):
     texto: str
     endpoint: str
+    # Título bajo el que el layout agrupa el ítem en el menú lateral. Los ítems de un mismo grupo van
+    # seguidos en la lista del rol; los que no tienen grupo se muestran sueltos.
+    grupo: str = ""
 
 
 MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
@@ -35,14 +38,14 @@ MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
         ItemDeMenu("Historias clínicas", "historia_clinica.historias"),
     ],
     roles.ADMINISTRATIVO: [
-        ItemDeMenu("Presupuestos", "pagos.pendientes"),
-        ItemDeMenu("Coberturas", "coberturas.pendientes_de_respuesta"),
-        ItemDeMenu("Cuotas", "cuotas.listado"),
-        ItemDeMenu("Mensajes del bot", "bot.mensajes"),
-        ItemDeMenu("Órdenes del día", "logistica.ordenes"),
-        ItemDeMenu("Seguimiento de muestras", "logistica.seguimiento"),
-        ItemDeMenu("Datos crudos", "datos_crudos.listado"),
-        ItemDeMenu("Sample sets", "sample_sets.listado"),
+        ItemDeMenu("Presupuestos", "pagos.pendientes", "Cobros"),
+        ItemDeMenu("Coberturas", "coberturas.pendientes_de_respuesta", "Cobros"),
+        ItemDeMenu("Cuotas", "cuotas.listado", "Cobros"),
+        ItemDeMenu("Órdenes del día", "logistica.ordenes", "Logística"),
+        ItemDeMenu("Seguimiento de muestras", "logistica.seguimiento", "Logística"),
+        ItemDeMenu("Sample sets", "sample_sets.listado", "Laboratorio"),
+        ItemDeMenu("Datos crudos", "datos_crudos.listado", "Laboratorio"),
+        ItemDeMenu("Mensajes del bot", "bot.mensajes", "Atención"),
     ],
     roles.BIOINFORMATICO: [
         ItemDeMenu("Para analizar", "bioinformatica.lista_de_pendientes"),
