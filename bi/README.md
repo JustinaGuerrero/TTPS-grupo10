@@ -20,6 +20,7 @@ cd bi
 poetry install
 poetry run python -m etl crear     # crea el esquema dw (solo la primera vez; repetirlo no rompe nada)
 poetry run python -m etl cargar    # el ETL: se corre cada vez que se quiere actualizar el tablero
+poetry run python -m etl historicos  # los datos históricos simulados (ver más abajo)
 ```
 
 No hace falta configurar nada: el ETL toma `DATABASE_URL` de `sistema/.env`. Para cambiar algo (otra base para el `dw`, el costo supuesto), copiá `.env.example` a `bi/.env`.
@@ -28,6 +29,7 @@ No hace falta configurar nada: el ETL toma `DATABASE_URL` de `sistema/.env`. Par
 |---|---|
 | `crear` | Crea el esquema `dw` y las tablas que falten. |
 | `cargar` | Carga completa: actualiza las dimensiones y reemplaza los hechos que vienen del sistema, en una sola transacción. Si algo falla, el `dw` queda como estaba. |
+| `historicos` | Genera los datos históricos simulados y reemplaza los anteriores. Opciones: `--semilla` (10) y `--por-mes` (40). |
 | `lector` | Crea el usuario de solo lectura para Power BI (ver más abajo). |
 | `borrar --si` | Borra el esquema `dw` entero, por ejemplo después de cambiar `esquema.sql`. Después: `crear` y `cargar`. |
 
@@ -97,6 +99,28 @@ erDiagram
 - Feriados inamovibles para los años que la tabla `feriados` no tiene.
 
 Power BI recibe todo listo: no se calcula ni se limpia nada allá.
+
+## Datos históricos simulados
+
+El sistema tiene pocos datos, así que `python -m etl historicos` inventa los estudios desde `BI_FECHA_DESDE` (1/1/2025) hasta hoy, para que el tablero muestre tendencias. Con los valores por defecto son unos 1100 estudios.
+
+- Se cargan **directo en el `dw`**, con `origen = 'simulado'`, nunca en la base del sistema. El ETL y los históricos se pueden correr en cualquier orden y cuantas veces se quiera: cada uno reemplaza solo sus hechos.
+- Pasan por **las mismas transformaciones** que los datos reales (`transformar.hecho`): rangos etarios, financiación, costo y margen se calculan igual.
+- Usan las 5 patologías base y los 10 centros de los seeds del sistema (caen en las mismas filas del `dw`), más 10 centros de otras provincias para cubrir el país. No cambian lo que ya cargó el ETL.
+- Son **repetibles**: con la misma semilla salen los mismos estudios. Correrlo otro día no cambia los estudios de los meses cerrados: solo avanzan en el circuito.
+
+Supuestos de la simulación (están en `etl/historicos.py`):
+
+| Qué | Supuesto |
+|---|---|
+| Volumen | 40 estudios por mes al principio, con un 2 % de crecimiento mensual; enero, febrero y julio, menos. Solo días hábiles. |
+| Patologías | Fabry 28 %, Pompe 24 %, Gaucher 20 %, ASMD 14 %, MPS1 10 % y sin diagnóstico 4 %. Pompe y MPS1, más en chicos. |
+| Financiación | 45 % con obra social (12 % rechazadas). Particulares: 1 cuota 40 %, 3 cuotas 35 %, 6 cuotas 25 %; 15 % con cupón; 6 % nunca paga. |
+| Cuotas | Cada 30 días; el 10 % de las vencidas queda sin pagar. |
+| Circuito | Los plazos de cada estado, con un circuito que se acelera: el tiempo hasta el resultado baja de unos 72 días en 2025 a 65 en 2026. |
+| Resultados | Sospecha clínica: 22 % positivo, 10 % portador. Familiar: 30 % y 25 %. |
+
+En el tablero hay que aclarar que los datos son simulados: la columna `origen` de `hecho_estudio` sirve como filtro o leyenda.
 
 ## Conectar Power BI
 
