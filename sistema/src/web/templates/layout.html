@@ -37,7 +37,7 @@
     </li>
   {% endmacro %}
 
-  <div class="ex-app">
+  <div class="ex-app{% if not g.usuario %} ex-sin-sesion{% endif %}">
     {% if g.usuario %}
       {# En el celular el menú se abre desde este botón. #}
       <header class="ex-barra d-lg-none">

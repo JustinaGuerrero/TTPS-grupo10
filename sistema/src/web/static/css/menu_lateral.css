@@ -72,6 +72,8 @@
 
 @media (min-width: 992px) {
   .ex-app { flex-direction: row; }
+  /* Sin sesión (login, registro) no hay menú lateral: la barra con el logo va arriba, a lo ancho. */
+  .ex-app.ex-sin-sesion { flex-direction: column; }
   .ex-columna { display: block; flex: 0 0 16rem; position: sticky; top: 0; align-self: flex-start; height: 100vh; }
   .ex-lateral-interior { height: 100vh; border-right: 1px solid var(--ex-borde); }
   .ex-principal { padding: 1.75rem 2.25rem 2.5rem; }
