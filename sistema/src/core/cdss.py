@@ -1,4 +1,5 @@
-"""Sugerencia de patología del CDSS (E44 Sugerir patología con el CDSS, G20).
+"""Sugerencia de patología del CDSS y su estrategia (E44 Sugerir patología con el CDSS, G20;
+E45 Elegir la estrategia del CDSS, G23).
 
 Mientras el médico tratante carga los síntomas en el alta del paciente, el sistema le manda al
 CDSS (módulo 4) solo los códigos SNOMED y le muestra la patología sugerida, para que la agregue al
@@ -8,9 +9,12 @@ con patologías lisosomales».
 El CDSS sugiere, no valida: el diagnóstico presuntivo se sigue validando con la regla de E08
 (core/patologias/validacion.py) al guardar el alta, y el alta no depende del CDSS.
 
+El gerente médico consulta la estrategia vigente y elige otra (E45). La estrategia se guarda en
+el módulo, no en la base del sistema (G23): al CDSS solo va la estrategia.
+
 Con USE_MOCKS=1, simular() hace de CDSS con las patologías activas del sistema (las de los
-seeds), con las mismas tres estrategias del módulo. La estrategia la elige el gerente médico en
-E45; mientras tanto se simula ESTRATEGIA_SIMULADA. Nada de este módulo escribe en la base.
+seeds), con las mismas tres estrategias del módulo y la estrategia simulada que eligió el gerente
+(empieza en ESTRATEGIA_SIMULADA). Nada de este módulo escribe en la base.
 """
 
 import re
@@ -20,8 +24,11 @@ from dataclasses import dataclass
 
 from src.core.patologias import listar_patologias
 from src.core.patologias.modelos import Patologia
+from src.core.usuarios import roles
+from src.core.usuarios.modelos import Usuario
 from src.integraciones import cdss
 from src.integraciones.cdss import (
+    ESTRATEGIA_INICIAL_SIMULADA,
     MAYOR_CANTIDAD_CARDINALES,
     MAYOR_CANTIDAD_SINTOMAS,
     MENOR_DIFERENCIA,
@@ -30,10 +37,72 @@ from src.integraciones.cdss import (
     RespuestaCdss,
 )
 
-# La estrategia que usa el simulador (USE_MOCKS=1) mientras E45 no la deja elegir.
-ESTRATEGIA_SIMULADA = MAYOR_CANTIDAD_CARDINALES
+# La estrategia que usa el simulador (USE_MOCKS=1) hasta que el gerente médico elija otra (E45).
+ESTRATEGIA_SIMULADA = ESTRATEGIA_INICIAL_SIMULADA
 # Cuántas patologías muestra el ranking, como el CDSS.
 TAMANO_DEL_RANKING = 3
+
+
+class ErrorDeEstrategia(ValueError):
+    """E45: el cambio de estrategia no es válido. El mensaje se muestra tal cual."""
+
+
+@dataclass(frozen=True)
+class EstrategiaDelCdss:
+    codigo: str
+    nombre: str
+    explicacion: str
+
+
+# E45.2: las tres estrategias del CDSS, para la pantalla del gerente médico.
+OPCIONES_DE_ESTRATEGIA = (
+    EstrategiaDelCdss(
+        MAYOR_CANTIDAD_SINTOMAS,
+        "Más síntomas en común",
+        "Sugiere la patología que comparte más síntomas con el paciente, cardinales o no.",
+    ),
+    EstrategiaDelCdss(
+        MAYOR_CANTIDAD_CARDINALES,
+        "Más síntomas cardinales en común",
+        "Sugiere la patología con más síntomas cardinales coincidentes con los del paciente.",
+    ),
+    EstrategiaDelCdss(
+        MENOR_DIFERENCIA,
+        "Menor diferencia",
+        "Sugiere la patología a la que le faltan menos síntomas respecto de los del paciente.",
+    ),
+)
+
+
+def nombre_de_estrategia(codigo: str | None) -> str | None:
+    """El nombre para mostrar de una estrategia, o el código si el sistema no la conoce."""
+    for opcion in OPCIONES_DE_ESTRATEGIA:
+        if opcion.codigo == codigo:
+            return opcion.nombre
+    return codigo
+
+
+def estrategia_vigente() -> str:
+    """E45.1: la estrategia vigente, consultada al CDSS (G23).
+
+    Lanza ErrorDeIntegracion si el CDSS no responde.
+    """
+    return cdss.estrategia()
+
+
+def cambiar_estrategia(estrategia: str, gerente: Usuario) -> str:
+    """E45.2 y E45.3: informa al CDSS la estrategia que eligió el gerente médico.
+
+    Lanza ErrorDeEstrategia si quien la cambia no es gerente médico o si la estrategia no es una
+    de las tres (en ese caso no llama al CDSS), y ErrorDeIntegracion si el CDSS no responde.
+    No escribe en la base: la estrategia vive en el módulo.
+    """
+    if not gerente.tiene_rol(roles.GERENTE_MEDICO):
+        raise ErrorDeEstrategia("Solo un gerente médico puede cambiar la estrategia del CDSS.")
+    elegida = (estrategia or "").strip()
+    if elegida not in cdss.ESTRATEGIAS:
+        raise ErrorDeEstrategia("Elegí una de las tres estrategias del CDSS.")
+    return cdss.cambiar_estrategia(elegida)
 
 
 @dataclass(frozen=True)
@@ -88,8 +157,10 @@ def sugerir(codigos_snomed: Iterable[str]) -> Sugerencia | None:
     )
 
 
-def simular(sintomas: list[str], estrategia: str = ESTRATEGIA_SIMULADA) -> RespuestaCdss:
+def simular(sintomas: list[str], estrategia: str | None = None) -> RespuestaCdss:
     """Hace de CDSS (USE_MOCKS=1) con las patologías activas del sistema.
+
+    Sin estrategia, usa la simulada que eligió el gerente médico (E45).
 
     Primero valida que haya algún síntoma cardinal de alguna patología. Después compiten las
     patologías que tienen algún síntoma en común con el paciente:
@@ -98,6 +169,8 @@ def simular(sintomas: list[str], estrategia: str = ESTRATEGIA_SIMULADA) -> Respu
     - MENOR_DIFERENCIA: a la que le faltan menos síntomas.
     Si empatan, sugiere todas las empatadas.
     """
+    if estrategia is None:
+        estrategia = cdss.estrategia_simulada()
     if estrategia not in cdss.ESTRATEGIAS:
         raise ValueError(f"Estrategia desconocida: {estrategia}")
     presentes = set(sintomas)

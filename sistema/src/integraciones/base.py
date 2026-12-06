@@ -97,6 +97,16 @@ class ClienteApi:
     ) -> Respuesta:
         return self._pedir("POST", ruta, mock, json=json, headers=headers)
 
+    def put(
+        self,
+        ruta: str,
+        *,
+        mock: str | Sequence[str],
+        json: Any = None,
+        headers: Mapping[str, str] | None = None,
+    ) -> Respuesta:
+        return self._pedir("PUT", ruta, mock, json=json, headers=headers)
+
     def error(self, mensaje: str, status: int | None = None) -> ErrorDeIntegracion:
         return ErrorDeIntegracion(self.nombre, mensaje, status)
 
