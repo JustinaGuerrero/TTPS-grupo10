@@ -3,11 +3,14 @@
 {% block title %}Sample set n.° {{ sample_set.id }}{% endblock %}
 
 {% block content %}
-  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div class="small text-body-secondary mb-2">
+    <a href="{{ url_for('sample_sets.listado') }}">Sample sets</a> / n.° {{ sample_set.id }}
+  </div>
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
     <div>
-      <h1 class="h3 mb-1">
+      <h1 class="h2 mb-2">
         Sample set n.° {{ sample_set.id }}
-        {% if pompe_urgente %}<span class="badge text-bg-danger ms-1 align-middle">Pompe urgente</span>{% endif %}
+        {% if pompe_urgente %}<span class="badge text-bg-danger ms-1 align-middle fs-6">Pompe urgente</span>{% endif %}
       </h1>
       <div class="text-body-secondary" id="estado">
         {{ sample_set.estado.nombre }} · {{ muestras | length }} de {{ maximo }} muestras
@@ -20,67 +23,135 @@
     </div>
   </div>
 
-  <dl class="row mb-4">
-    <dt class="col-sm-3">Armado desde</dt>
-    <dd class="col-sm-9">{{ sample_set.creado_en | fecha_hora }}</dd>
-    <dt class="col-sm-3">Cerrado</dt>
-    <dd class="col-sm-9">{{ sample_set.cerrado_en | fecha_hora if sample_set.cerrado_en else "Todavía en armado" }}</dd>
-    <dt class="col-sm-3">Autorización ministerial</dt>
-    <dd class="col-sm-9" id="autorizacion">
-      {% if sample_set.autorizado_en %}
-        Autorizado {{ sample_set.autorizado_en | fecha_hora }} ·
-        <a href="{{ url_for('sample_sets.autorizacion_pdf', sample_set_id=sample_set.id) }}">Descargar autorización (PDF)</a> ·
-        <a href="{{ url_for('sample_sets.ccb', sample_set_id=sample_set.id) }}">Descargar CCB (Excel)</a>
-      {% elif cerrado %}
-        <span class="text-body-secondary">Todavía no la autorizó el Ministerio de Salud.</span>
-        <form method="post" class="d-inline ms-2"
-              action="{{ url_for('sample_sets.autorizacion', sample_set_id=sample_set.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <button type="submit" class="btn btn-sm btn-primary">Pedir la autorización</button>
-        </form>
-      {% else %}
-        <span class="text-body-secondary">Se pide cuando el sample set se cierra.</span>
-      {% endif %}
-    </dd>
-    <dt class="col-sm-3">Retiro de FedEx</dt>
-    <dd class="col-sm-9" id="retiro">
-      {% if sample_set.retiro_programado_para %}
-        Programado para el {{ sample_set.retiro_programado_para | fecha_hora }} ·
-        lo programó {{ programado_por.nombre_completo if programado_por else "el sistema" }}
-        el {{ sample_set.retiro_programado_en | fecha_hora }}
-        {% if sample_set.url_estado_retiro %}
-          · <a href="{{ sample_set.url_estado_retiro }}" target="_blank" rel="noopener noreferrer"
-               id="url-estado-retiro">Ver el estado en FedEx</a>
-        {% endif %}
-      {% elif puede_programar_retiro %}
-        <form method="post" class="row g-2 align-items-end"
-              action="{{ url_for('sample_sets.retiro', sample_set_id=sample_set.id) }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-          <div class="col-auto">
-            <label for="dia" class="form-label mb-1">Día (lunes a viernes)</label>
-            <input type="date" class="form-control" id="dia" name="dia" min="{{ dia_minimo }}" required>
+  {# Resumen en tarjetas: retiro de FedEx, autorización y muestras. #}
+  <div class="row g-3 mb-3">
+    <div class="col-lg-6">
+      <section class="card ex-destacada h-100" aria-label="Retiro de FedEx">
+        <div class="card-body">
+          <div class="ex-etiqueta">Retiro de FedEx</div>
+          <div class="ex-cifra">
+            {% if sample_set.retiro_programado_para %}Programado
+            {% elif puede_programar_retiro %}Por programar
+            {% else %}Sin programar{% endif %}
           </div>
-          <div class="col-auto">
-            <label for="hora" class="form-label mb-1">Hora ({{ primera_hora }} a {{ ultima_hora }})</label>
-            <input type="time" class="form-control" id="hora" name="hora"
-                   min="{{ primera_hora }}" max="{{ ultima_hora }}" required>
+          <div id="retiro">
+            {% if sample_set.retiro_programado_para %}
+              Programado para el {{ sample_set.retiro_programado_para | fecha_hora }} ·
+              lo programó {{ programado_por.nombre_completo if programado_por else "el sistema" }}
+              el {{ sample_set.retiro_programado_en | fecha_hora }}
+              {% if sample_set.url_estado_retiro %}
+                · <a href="{{ sample_set.url_estado_retiro }}" target="_blank" rel="noopener noreferrer"
+                     id="url-estado-retiro">Ver el estado en FedEx</a>
+              {% endif %}
+            {% elif puede_programar_retiro %}
+              <form method="post" class="row g-2 align-items-end"
+                    action="{{ url_for('sample_sets.retiro', sample_set_id=sample_set.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="col-auto">
+                  <label for="dia" class="form-label mb-1">Día (lunes a viernes)</label>
+                  <input type="date" class="form-control" id="dia" name="dia" min="{{ dia_minimo }}" required>
+                </div>
+                <div class="col-auto">
+                  <label for="hora" class="form-label mb-1">Hora ({{ primera_hora }} a {{ ultima_hora }})</label>
+                  <input type="time" class="form-control" id="hora" name="hora"
+                         min="{{ primera_hora }}" max="{{ ultima_hora }}" required>
+                </div>
+                <div class="col-auto">
+                  <button type="submit" class="btn btn-primary">Programar el retiro</button>
+                </div>
+              </form>
+            {% else %}
+              <span class="text-body-secondary">Se programa cuando el Ministerio autoriza el sample set.</span>
+            {% endif %}
           </div>
-          <div class="col-auto">
-            <button type="submit" class="btn btn-primary">Programar el retiro</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+      <section class="card h-100" aria-label="Autorización ministerial">
+        <div class="card-body">
+          <div class="ex-etiqueta">Autorización ministerial</div>
+          <div class="ex-cifra ex-cifra-chica {% if sample_set.autorizado_en %}text-primary{% endif %}">
+            {% if sample_set.autorizado_en %}Autorizado{% elif cerrado %}Pendiente{% else %}Sin pedir{% endif %}
           </div>
-        </form>
-      {% else %}
-        <span class="text-body-secondary">Se programa cuando el Ministerio autoriza el sample set.</span>
-      {% endif %}
-    </dd>
-  </dl>
+          <div id="autorizacion">
+            {% if sample_set.autorizado_en %}
+              Autorizado {{ sample_set.autorizado_en | fecha_hora }}
+              <div class="d-flex flex-column gap-1 mt-2">
+                <a href="{{ url_for('sample_sets.autorizacion_pdf', sample_set_id=sample_set.id) }}">Descargar autorización (PDF)</a>
+                <a href="{{ url_for('sample_sets.ccb', sample_set_id=sample_set.id) }}">Descargar CCB (Excel)</a>
+              </div>
+            {% elif cerrado %}
+              <span class="text-body-secondary">Todavía no la autorizó el Ministerio de Salud.</span>
+              <form method="post" class="mt-2"
+                    action="{{ url_for('sample_sets.autorizacion', sample_set_id=sample_set.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-sm btn-primary">Pedir la autorización</button>
+              </form>
+            {% else %}
+              <span class="text-body-secondary">Se pide cuando el sample set se cierra.</span>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="col-md-6 col-lg-3">
+      <section class="card h-100" aria-label="Muestras">
+        <div class="card-body">
+          <div class="ex-etiqueta">Muestras</div>
+          <div class="ex-cifra">{{ muestras | length }}<span class="ex-cifra-de"> de {{ maximo }}</span></div>
+          {# Un segmento por lugar del sample set: lleno si hay muestra, rosa si es Pompe urgente. #}
+          <div class="ex-tubos" aria-hidden="true">
+            {% for i in range(maximo) %}
+              {% if i < muestras | length %}
+                <span class="ex-tubo{% if muestras[i].estudio.pompe_urgente %} urgente{% else %} lleno{% endif %}"></span>
+              {% else %}
+                <span class="ex-tubo"></span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  {# Recorrido del sample set: los 5 estados en orden, cada uno con su fecha de inicio. #}
+  {% set pasos = [
+    ("en_armado", "En armado", sample_set.creado_en),
+    ("cerrado", "Cerrado", sample_set.cerrado_en),
+    ("pendiente_retiro", "Pendiente de retiro", sample_set.autorizado_en),
+    ("retiro_programado", "Retiro programado", sample_set.retiro_programado_en),
+    ("despachado", "Despachado", sample_set.despachado_en),
+  ] %}
+  {% set orden_de_estados = pasos | map("first") | list %}
+  {% set actual = orden_de_estados.index(sample_set.estado.value) %}
+  <section class="card mb-3" aria-label="Recorrido del sample set">
+    <div class="card-body">
+      <ol class="ex-recorrido">
+        {% for codigo, nombre, fecha in pasos %}
+          <li class="{% if loop.index0 < actual %}hecho{% elif loop.index0 == actual %}actual{% endif %}"
+              {% if loop.index0 == actual %}aria-current="step"{% endif %}>
+            <div class="ex-recorrido-linea"><span class="ex-recorrido-punto"></span><span class="ex-recorrido-tramo"></span></div>
+            <div class="ex-recorrido-nombre">{{ nombre }}</div>
+            <div class="ex-recorrido-fecha">{{ fecha | fecha_hora if fecha else "Pendiente" }}</div>
+          </li>
+        {% endfor %}
+      </ol>
+    </div>
+  </section>
 
   {% if not muestras %}
     <p class="text-body-secondary" id="sin-muestras">Todavía no tiene muestras.</p>
   {% else %}
     <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <h2 class="h5 mb-0">Muestras</h2>
+        <span class="small text-body-secondary">{{ muestras | length }} de {{ maximo }}</span>
+      </div>
       <div class="table-responsive">
-        <table class="table align-middle mb-0" id="muestras">
+        <table class="table table-hover align-middle mb-0" id="muestras">
           <thead class="table-light">
             <tr>
               <th scope="col">Estudio</th>
@@ -95,13 +166,13 @@
               {% set estudio = muestra.estudio %}
               <tr id="muestra-{{ muestra.id }}">
                 <td class="text-nowrap">
-                  {{ estudio.codigo }}
+                  <span class="font-monospace">{{ estudio.codigo }}</span>
                   {% if estudio.pompe_urgente %}<span class="badge text-bg-danger ms-1">Pompe urgente</span>{% endif %}
                 </td>
                 <td>{{ estudio.paciente.usuario.nombre_completo }}</td>
                 <td class="d-none d-md-table-cell">{{ estudio.paciente.dni }}</td>
                 <td class="d-none d-md-table-cell text-nowrap">{{ muestra.tomada_en | fecha_hora }}</td>
-                <td>{{ estudio.estado.nombre }}</td>
+                <td><span class="badge text-bg-warning">{{ estudio.estado.nombre }}</span></td>
               </tr>
             {% endfor %}
           </tbody>
