@@ -1026,6 +1026,26 @@ Convenciones usadas:
 4. Si el CDSS responde que no hay ningún síntoma cardinal, el sistema muestra «No compatible con patologías lisosomales» como advertencia.
 5. El médico decide el diagnóstico presuntivo y el sistema realiza VALIDAR DIAGNÓSTICO PRESUNTIVO, sin cambios.
 
+## E45 · Elegir la estrategia del CDSS
+
+**Título:** Elegir la estrategia del CDSS.
+
+**Objetivo:** Definir cómo el CDSS elige la patología lisosomal que le sugiere al médico tratante.
+
+**Contexto:** El gerente médico revisa la estrategia con la que el CDSS calcula las sugerencias.
+- **Restricción:** la estrategia se guarda en el CDSS, no en el sistema: la pantalla muestra la vigente consultándola al CDSS. El cambio afecta solo a las sugerencias del laboratorio. Al CDSS solo va la estrategia, sin datos personales.
+- **Restricción:** solo el gerente médico consulta y cambia la estrategia. Si el CDSS no responde, el sistema lo informa y la estrategia no cambia.
+
+**Actores:** Gerente médico, CDSS, Sistema.
+
+**Recursos:** CDSS, Patología lisosomal, Síntoma.
+
+**Episodios:**
+
+1. El gerente médico consulta la estrategia vigente del CDSS.
+2. El gerente médico elige otra estrategia: la patología con más síntomas en común, la patología con más síntomas cardinales coincidentes o la menor diferencia entre los síntomas de la patología y los del paciente.
+3. El sistema informa la estrategia al CDSS, que la usa desde la consulta siguiente (SUGERIR PATOLOGÍA CON EL CDSS).
+
 # Requerimientos del 23/11
 
 ## E46 · Pagar en cuotas con Mercado Pago
