@@ -1,8 +1,8 @@
 """Sample sets: lotes de muestras que viajan a Corea (E28 a E31).
 
 El modelo es de E22; armar y cerrar el sample set es de E28 (servicios.py), pedir la
-autorización ministerial, de E29 (autorizacion.py) y programar el retiro con FedEx, de E30
-(retiro.py).
+autorización ministerial, de E29 (autorizacion.py), y programar el retiro con FedEx y despachar,
+de E30 y E31 (retiro.py).
 
 servicios.py, autorizacion.py y retiro.py se cargan recién cuando se pide una de sus funciones: el modelo
 Muestra importa SampleSet, y esos módulos importan Muestra, así que cargarlos acá formaría un
@@ -29,11 +29,12 @@ _DE_AUTORIZACION = {
     "generar_ccb",
     "solicitar_autorizacion",
 }
-_DE_RETIRO = {"programar_retiro"}
+_DE_RETIRO = {"ConsultaDeRetiros", "consultar_retiro", "consultar_retiros", "programar_retiro"}
 
 __all__ = [
     "COLUMNAS_DEL_CCB",
     "MAXIMO_DE_MUESTRAS",
+    "ConsultaDeRetiros",
     "ErrorDeSampleSet",
     "EstadoSampleSet",
     "FilaDeSampleSet",
@@ -42,6 +43,8 @@ __all__ = [
     "agregar_muestra",
     "buscar",
     "cerrar",
+    "consultar_retiro",
+    "consultar_retiros",
     "en_armado",
     "generar_ccb",
     "listar",
