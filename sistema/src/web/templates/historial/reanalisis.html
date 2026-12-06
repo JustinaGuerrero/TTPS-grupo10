@@ -1,0 +1,84 @@
+{% extends "layout.html" %}
+
+{% block title %}Solicitar reanálisis{% endblock %}
+
+{% block content %}
+  <nav aria-label="Ruta de navegación">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('historial.listar') }}">Estudios</a></li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('historial.detalle', estudio_id=estudio.id) }}">{{ estudio.codigo }}</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">Reanálisis</li>
+    </ol>
+  </nav>
+
+  <div class="mb-3">
+    <h1 class="h3 mb-1">Solicitar reanálisis</h1>
+    <p class="text-body-secondary mb-0">
+      Estudio {{ estudio.codigo }} · {{ estudio.paciente.usuario.nombre_completo }} · DNI {{ estudio.paciente.dni }}
+    </p>
+  </div>
+
+  <div class="alert alert-info" role="note">
+    Se analizan otros genes del mismo exoma, con los mismos datos crudos: no hace falta una nueva
+    extracción. El reanálisis no tiene costo.
+  </div>
+
+  {% if errores.get("patologia") %}
+    <div class="alert alert-danger" role="alert" id="error-reanalisis">{{ errores["patologia"] }}</div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('historial.solicitar', estudio_id=estudio.id) }}" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <section class="card shadow-sm mb-3">
+      <div class="card-header">Nueva patología lisosomal</div>
+      <div class="card-body">
+        <label for="patologia_id" class="form-label">Patología</label>
+        <select class="form-select{% if 'patologia' in errores %} is-invalid{% endif %}"
+                id="patologia_id" name="patologia_id" aria-describedby="patologia_id-ayuda">
+          <option value="">Sin patología nueva</option>
+          {% for patologia in patologias %}
+            <option value="{{ patologia.id }}" {% if datos.patologia_id == patologia.id | string %}selected{% endif %}>
+              {{ patologia.nombre }}
+            </option>
+          {% endfor %}
+        </select>
+        <div class="form-text" id="patologia_id-ayuda">
+          Los genes de la patología los da la API de bioinformática.
+        </div>
+      </div>
+    </section>
+
+    <section class="card shadow-sm mb-3">
+      <div class="card-header">Nuevos genes a analizar</div>
+      <div class="card-body">
+        <label for="genes" class="form-label">Genes</label>
+        <input type="text" class="form-control{% if 'genes_a_mano' in errores %} is-invalid{% endif %}"
+               id="genes" name="genes" value="{{ datos.genes }}"
+               placeholder="Por ejemplo: GLA, NPC1" aria-describedby="genes-ayuda genes-error">
+        <div class="form-text" id="genes-ayuda">
+          Opcional si elegiste una patología. Símbolos separados por comas; cada uno tiene que
+          existir en Apigen.
+        </div>
+        <div class="invalid-feedback" id="genes-error">{{ errores.get("genes_a_mano", "") }}</div>
+      </div>
+    </section>
+
+    <section class="card shadow-sm mb-3">
+      <div class="card-body form-check ms-3">
+        <input class="form-check-input" type="checkbox" id="evalua_hallazgos_secundarios"
+               name="evalua_hallazgos_secundarios" {% if datos.hallazgos %}checked{% endif %}>
+        <label class="form-check-label" for="evalua_hallazgos_secundarios">
+          El reanálisis evalúa hallazgos secundarios
+        </label>
+      </div>
+    </section>
+
+    <div class="d-flex gap-2">
+      <button class="btn btn-primary" type="submit">Solicitar reanálisis</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('historial.detalle', estudio_id=estudio.id) }}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}
