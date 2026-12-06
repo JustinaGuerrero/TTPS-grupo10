@@ -83,18 +83,28 @@ def hay_esquema(conexion: sa.Connection) -> bool:
     return conexion.scalar(sa.text("select to_regclass('dw.hecho_estudio') is not null"))
 
 
-def upsert(conexion: sa.Connection, tabla: str, claves: tuple[str, ...], filas: list[dict]) -> None:
-    """Inserta las filas en dw.<tabla>; si las claves ya existen, actualiza las demás columnas."""
+def upsert(
+    conexion: sa.Connection,
+    tabla: str,
+    claves: tuple[str, ...],
+    filas: list[dict],
+    actualizar: bool = True,
+) -> None:
+    """Inserta las filas en dw.<tabla>. Si las claves ya existen, actualiza las demás columnas
+    (o, con actualizar=False, deja la fila como estaba)."""
     if not filas:
         return
     columnas = list(filas[0])
     otras = [columna for columna in columnas if columna not in claves]
+    if actualizar:
+        si_existe = "do update set " + ", ".join(f"{col} = excluded.{col}" for col in otras)
+    else:
+        si_existe = "do nothing"
     conexion.execute(
         sa.text(
             f"insert into dw.{tabla} ({', '.join(columnas)}) "
             f"values ({', '.join(':' + columna for columna in columnas)}) "
-            f"on conflict ({', '.join(claves)}) do update set "
-            + ", ".join(f"{columna} = excluded.{columna}" for columna in otras)
+            f"on conflict ({', '.join(claves)}) {si_existe}"
         ),
         filas,
     )
@@ -112,15 +122,16 @@ def cargar_dimensiones_fijas(
 
 
 def cargar_patologias_y_centros(
-    conexion: sa.Connection, patologias: list[dict], centros: list[dict]
+    conexion: sa.Connection, patologias: list[dict], centros: list[dict], actualizar: bool = True
 ) -> tuple[dict, dict]:
     """Upsert de dim_patologia y dim_centro por su clave del negocio.
 
     Devuelve código → patologia_id y (centro, localidad, provincia) → centro_id, con todo lo que
-    hay en el dw (también lo que cargaron los datos simulados).
+    hay en el dw (lo del sistema y lo de los datos simulados). Con actualizar=False solo agrega
+    las que faltan: así los datos simulados no pisan lo que vino del sistema.
     """
-    upsert(conexion, "dim_patologia", ("codigo",), patologias)
-    upsert(conexion, "dim_centro", ("centro", "localidad", "provincia"), centros)
+    upsert(conexion, "dim_patologia", ("codigo",), patologias, actualizar)
+    upsert(conexion, "dim_centro", ("centro", "localidad", "provincia"), centros, actualizar)
     por_codigo = dict(
         conexion.execute(sa.text("select codigo, patologia_id from dw.dim_patologia")).all()
     )

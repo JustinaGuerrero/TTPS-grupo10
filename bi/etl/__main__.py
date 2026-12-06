@@ -12,7 +12,7 @@ import sys
 
 import sqlalchemy as sa
 
-from etl import cargar
+from etl import cargar, historicos
 from etl.config import ErrorDeConfiguracion, leer_configuracion
 
 
@@ -47,6 +47,16 @@ def cargar_dw(config) -> None:
     )
 
 
+def generar_historicos(config, semilla: int, por_mes: int) -> None:
+    dw = sa.create_engine(config.dw_url)
+    resumen = historicos.cargar_historicos(dw, config, semilla, por_mes)
+    print(
+        f"Listo: {_cantidad(resumen.estudios, 'estudio simulado', 'estudios simulados')} del "
+        f"{resumen.desde:%d/%m/%Y} al {resumen.hasta:%d/%m/%Y} en {_donde(config.dw_url)} "
+        f"(semilla {resumen.semilla})."
+    )
+
+
 def lector(config) -> None:
     usuario = os.getenv("BI_LECTOR_USUARIO") or "bi_lector"
     contrasena = os.getenv("BI_LECTOR_CONTRASENA")
@@ -78,6 +88,18 @@ def main(argumentos: list[str] | None = None) -> int:
     comandos = parser.add_subparsers(dest="comando", required=True)
     comandos.add_parser("crear", help="crea el esquema dw")
     comandos.add_parser("cargar", help="carga el dw desde la base del sistema")
+    historicos_parser = comandos.add_parser(
+        "historicos", help="genera los datos históricos simulados en el dw"
+    )
+    historicos_parser.add_argument(
+        "--semilla", type=int, default=historicos.SEMILLA_POR_DEFECTO, help="por defecto, 10"
+    )
+    historicos_parser.add_argument(
+        "--por-mes",
+        type=int,
+        default=historicos.ESTUDIOS_POR_MES_POR_DEFECTO,
+        help="estudios por mes al principio (después crece); por defecto, 40",
+    )
     comandos.add_parser("lector", help="crea el usuario de solo lectura para Power BI")
     borrar_parser = comandos.add_parser("borrar", help="borra el esquema dw")
     borrar_parser.add_argument("--si", action="store_true", help="confirma el borrado")
@@ -89,6 +111,8 @@ def main(argumentos: list[str] | None = None) -> int:
             crear(config)
         elif opciones.comando == "cargar":
             cargar_dw(config)
+        elif opciones.comando == "historicos":
+            generar_historicos(config, opciones.semilla, opciones.por_mes)
         elif opciones.comando == "lector":
             lector(config)
         elif opciones.comando == "borrar":
