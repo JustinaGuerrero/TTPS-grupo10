@@ -1,14 +1,17 @@
-"""Cliente del CDSS, el módulo 4 de la cátedra (genExoma), según docs/apis/cdss.md (E44).
+"""Cliente del CDSS, el módulo 4 de la cátedra (genExoma), según docs/apis/cdss.md (E44 y E45).
 
-- sugerir(sintomas) → RespuestaCdss   (POST /api/v1/diagnostico)
+- sugerir(sintomas) → RespuestaCdss          (POST /api/v1/diagnostico)
+- estrategia() → la estrategia vigente        (GET /api/v1/configuracion)
+- cambiar_estrategia(estrategia) → la nueva   (PUT /api/v1/configuracion/estrategia)
 
-Al CDSS solo van los códigos SNOMED de los síntomas, nunca datos personales. La clave del grupo va
+Al CDSS solo van los códigos SNOMED de los síntomas o la estrategia, nunca datos personales. La clave del grupo va
 en el header X-API-Key (CDSS_KEY, solo en .env). Las fallas lanzan ErrorDeIntegracion
 (src/integraciones/base.py) con un mensaje para mostrar.
 
 Con USE_MOCKS=1 no se llama al CDSS: si quien llama pasa `simulador=`, responde el simulador (core
 hace de CDSS con las patologías del sistema, src/core/cdss.py); si no, el archivo
-tests/fixtures/apis/cdss/diagnostico.json.
+tests/fixtures/apis/cdss/diagnostico.json. La estrategia simulada se guarda en memoria, en la app
+(estrategia_simulada()), y empieza en ESTRATEGIA_INICIAL_SIMULADA.
 """
 
 from collections.abc import Callable, Iterable
@@ -26,6 +29,9 @@ MAYOR_CANTIDAD_SINTOMAS = "MAYOR_CANTIDAD_SINTOMAS"
 MAYOR_CANTIDAD_CARDINALES = "MAYOR_CANTIDAD_CARDINALES"
 MENOR_DIFERENCIA = "MENOR_DIFERENCIA"
 ESTRATEGIAS = (MAYOR_CANTIDAD_SINTOMAS, MAYOR_CANTIDAD_CARDINALES, MENOR_DIFERENCIA)
+# Con USE_MOCKS=1, la estrategia simulada hasta que el gerente médico elija otra (E45).
+ESTRATEGIA_INICIAL_SIMULADA = MAYOR_CANTIDAD_CARDINALES
+_CLAVE_EN_LA_APP = "cdss_estrategia_simulada"
 
 
 @dataclass(frozen=True)
@@ -84,6 +90,44 @@ def sugerir(
         )
     except (KeyError, TypeError, ValueError, AttributeError):
         raise cliente.formato_inesperado() from None
+
+
+def estrategia(*, cliente: ClienteApi | None = None) -> str:
+    """E45.1: la estrategia vigente del grupo en el CDSS."""
+    cliente = cliente or cliente_por_defecto()
+    if cliente.usar_mocks:
+        return estrategia_simulada()
+    datos = cliente.get("api/v1/configuracion", mock="configuracion").datos
+    if not isinstance(datos, dict) or not isinstance(datos.get("estrategia"), str):
+        raise cliente.formato_inesperado()
+    return datos["estrategia"]
+
+
+def cambiar_estrategia(estrategia: str, *, cliente: ClienteApi | None = None) -> str:
+    """E45.3: informa la estrategia al CDSS, que la usa desde la consulta siguiente.
+
+    Al CDSS solo va la estrategia. Devuelve la que quedó vigente: la de la respuesta o, si la
+    respuesta no la trae, la que se mandó (el CDSS la aceptó).
+    """
+    if estrategia not in ESTRATEGIAS:
+        raise ValueError(f"Estrategia desconocida: {estrategia}")
+    cliente = cliente or cliente_por_defecto()
+    if cliente.usar_mocks:
+        current_app.extensions[_CLAVE_EN_LA_APP] = estrategia
+        return estrategia
+    datos = cliente.put(
+        "api/v1/configuracion/estrategia",
+        json={"estrategia": estrategia},
+        mock="configuracion_estrategia",
+    ).datos
+    if isinstance(datos, dict) and isinstance(datos.get("estrategia"), str):
+        return datos["estrategia"]
+    return estrategia
+
+
+def estrategia_simulada() -> str:
+    """Con USE_MOCKS=1: la estrategia que usa el simulador de core (src/core/cdss.py)."""
+    return current_app.extensions.get(_CLAVE_EN_LA_APP, ESTRATEGIA_INICIAL_SIMULADA)
 
 
 def _patologia(item) -> PatologiaCdss:
