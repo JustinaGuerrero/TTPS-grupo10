@@ -336,7 +336,8 @@ def test_el_detalle_ya_programado_muestra_dia_hora_quien_lo_programo_y_el_enlace
     assert "lo programó Nombre De Test" in pagina
     assert 'href="https://fedex.prueba.test/retiros/FDX-1"' in pagina
     assert "Programar el retiro" not in pagina
-    assert "Consultar ahora" not in pagina
+    # Con el retiro programado, el administrativo puede consultar el estado en FedEx (E31).
+    assert "Consultar ahora" in pagina
 
 
 @pytest.mark.parametrize(

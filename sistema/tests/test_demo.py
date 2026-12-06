@@ -62,13 +62,15 @@ def test_cada_demo_es_un_paciente_nuevo(app, con_seeds):
 
 def test_demo_de_un_estado_que_necesita_filas_de_otro_issue_lo_dice(app, con_seeds, monkeypatch):
     monkeypatch.setitem(
-        demo.FILAS_DE_OTRO_ISSUE, EstadoEstudio.EN_VIAJE_COREA, "el despacho del sample set (#78)"
+        demo.FILAS_DE_OTRO_ISSUE,
+        EstadoEstudio.EN_LABORATORIO_CENTRAL,
+        "la llegada al laboratorio (#99)",
     )
 
-    resultado = app.test_cli_runner().invoke(args=["demo", "en_viaje_corea"])
+    resultado = app.test_cli_runner().invoke(args=["demo", "en_laboratorio_central"])
 
     assert resultado.exit_code != 0
-    assert "falta el despacho del sample set (#78)" in resultado.output
+    assert "falta la llegada al laboratorio (#99)" in resultado.output
     with app.app_context():
         assert buscar_por_email("demo.1@exoma.test") is None
 
