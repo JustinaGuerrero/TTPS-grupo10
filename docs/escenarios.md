@@ -736,7 +736,8 @@ Convenciones usadas:
 **Objetivo:** Actualizar sin intervención los estados cuando FedEx retira el paquete.
 
 **Contexto:** Laboratorio central, en el día y la hora programados.
-- **Precondición:** el sample set está en Retiro programado.
+- **Precondición:** el sample set está en Retiro programado y tiene la URL de estado del retiro que devolvió FedEx (E30).
+- **Restricción:** FedEx no llama al sistema. El sistema consulta la URL de estado cada 30 minutos, de 9 a 19, los días hábiles; el administrativo también puede consultarla a mano desde el detalle del sample set. Un sample set ya despachado no se vuelve a consultar.
 
 **Actores:** FedEx, Sistema.
 
@@ -744,8 +745,8 @@ Convenciones usadas:
 
 **Episodios:**
 
-1. FedEx retira el sample set en el día y la hora programados.
-2. FedEx invoca la URL del sample set.
+1. FedEx retira el sample set en el día y la hora programados (fuera del sistema).
+2. El sistema consulta la URL de estado del retiro y encuentra el pedido retirado.
 3. El sistema cambia el sample set a Despachado.
 4. El sistema cambia todos los estudios del sample set a En viaje a Corea.
 

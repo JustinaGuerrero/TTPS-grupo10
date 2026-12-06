@@ -1,7 +1,7 @@
 """Modelo del sample set. Mapea la tabla sample_sets de la migración de E22.
 
 Armar y cerrar el sample set (E28) está en servicios.py, pedir la autorización (E29) en
-autorizacion.py y programar el retiro con FedEx (E30) en retiro.py; despachar (E31) es de su issue.
+autorizacion.py, y programar el retiro con FedEx (E30) y despachar (E31) en retiro.py.
 """
 
 from datetime import datetime

@@ -29,6 +29,7 @@ from src.core.cuotas import consultar_pagos
 from src.core.database import db
 from src.core.logistica.servicios import generar_ordenes
 from src.core.muestras import procesar_inasistencias
+from src.core.sample_sets.retiro import consultar_retiros
 from src.core.turnos import enviar_recordatorios
 
 
@@ -55,6 +56,12 @@ TAREAS: list[Tarea] = [
     Tarea("respuestas_obras_sociales", consultar_respuestas, {"minute": "*/30"}),
     # G27: cada 30 minutos, los pagos de Mercado Pago de las cuotas que no volvieron del checkout.
     Tarea("pagos_mercado_pago", consultar_pagos, {"minute": "*/30"}),
+    # E31 y G11: los días hábiles cada 30 minutos de 9 a 19, el estado de los retiros de FedEx.
+    Tarea(
+        "estado_retiros_fedex",
+        consultar_retiros,
+        {"day_of_week": "mon-fri", "hour": "9-18", "minute": "*/30"},
+    ),
 ]
 
 _planificador: BackgroundScheduler | None = None

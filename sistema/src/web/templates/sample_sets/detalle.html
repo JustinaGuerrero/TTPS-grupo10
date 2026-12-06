@@ -30,18 +30,39 @@
         <div class="card-body">
           <div class="ex-etiqueta">Retiro de FedEx</div>
           <div class="ex-cifra">
-            {% if sample_set.retiro_programado_para %}Programado
+            {% if despachado %}Despachado
+            {% elif sample_set.retiro_programado_para %}Programado
             {% elif puede_programar_retiro %}Por programar
             {% else %}Sin programar{% endif %}
           </div>
           <div id="retiro">
             {% if sample_set.retiro_programado_para %}
+              {% if despachado %}
+                <div id="despacho">Despachado el {{ sample_set.despachado_en | fecha_hora }}: FedEx retiró el sample set.</div>
+              {% endif %}
               Programado para el {{ sample_set.retiro_programado_para | fecha_hora }} ·
               lo programó {{ programado_por.nombre_completo if programado_por else "el sistema" }}
               el {{ sample_set.retiro_programado_en | fecha_hora }}
               {% if sample_set.url_estado_retiro %}
                 · <a href="{{ sample_set.url_estado_retiro }}" target="_blank" rel="noopener noreferrer"
                      id="url-estado-retiro">Ver el estado en FedEx</a>
+              {% endif %}
+              {% if retiro_programado %}
+                <div class="d-flex flex-wrap align-items-center gap-2 mt-2" id="consulta-fedex">
+                  <form method="post"
+                        action="{{ url_for('sample_sets.consultar', sample_set_id=sample_set.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-primary">Consultar ahora</button>
+                  </form>
+                  <span class="small text-body-secondary" id="ultimo-estado-fedex">
+                    {% if ultimo_estado_fedex %}
+                      Último estado que informó FedEx: «{{ ultimo_estado_fedex.estado }}»
+                      ({{ ultimo_estado_fedex.en }})
+                    {% else %}
+                      El sistema consulta a FedEx cada 30 minutos, de 9 a 19, los días hábiles.
+                    {% endif %}
+                  </span>
+                </div>
               {% endif %}
             {% elif puede_programar_retiro %}
               <form method="post" class="row g-2 align-items-end"

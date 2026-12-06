@@ -340,6 +340,50 @@ def autorizar_sample_set_de_demo(estudio: Estudio) -> None:
 
 DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_ENVIO] = autorizar_sample_set_de_demo
 
+
+def despachar_sample_set_de_demo(estudio: Estudio) -> None:
+    """FedEx retiró el sample set de la muestra (E30 y E31): retiro programado por
+    administrativo@exoma.test y el sample set Despachado. No consulta a FedEx. El cambio de estado
+    de los estudios lo hace crear_paciente_de_demo()."""
+    from src.core.auditoria import Accion, Entidad, registrar
+    from src.core.calendario import ahora
+    from src.core.muestras import Muestra
+    from src.core.sample_sets import EstadoSampleSet
+
+    muestra = db.session.scalars(
+        sa.select(Muestra).where(Muestra.estudio_id == estudio.id).order_by(Muestra.id.desc())
+    ).first()
+    if muestra is None or muestra.sample_set is None:
+        raise DemoImposible(f"El estudio {estudio.codigo} no está en un sample set.")
+    administrativo = buscar_por_email("administrativo@exoma.test")
+    if administrativo is None:
+        raise DemoImposible("Falta administrativo@exoma.test: corré `flask seeds`.")
+    sample_set = muestra.sample_set
+    momento = ahora()
+    sample_set.retiro_programado_para = momento
+    sample_set.retiro_programado_en = momento
+    sample_set.retiro_programado_por = administrativo.id
+    sample_set.despachado_en = momento
+    sample_set.estado = EstadoSampleSet.DESPACHADO
+    db.session.flush()
+    registrar(
+        Entidad.SAMPLE_SET,
+        sample_set.id,
+        None,
+        Accion.MODIFICACION,
+        {
+            "estado": (
+                EstadoSampleSet.PENDIENTE_RETIRO.nombre,
+                EstadoSampleSet.DESPACHADO.nombre,
+            ),
+            "despachado_en": (None, f"{momento:%d/%m/%Y %H:%M}"),
+        },
+        detalle="Despacho de demo (flask demo).",
+    )
+
+
+DATOS_POR_ESTADO[EstadoEstudio.EN_VIAJE_COREA] = despachar_sample_set_de_demo
+
 # Estados que no tienen sentido sin filas de un issue posterior, y qué issue las agrega.
 FILAS_DE_OTRO_ISSUE: dict[EstadoEstudio, str] = {
     EstadoEstudio.PENDIENTE_AUTORIZACION: "la cobertura de obra social (#17)",
