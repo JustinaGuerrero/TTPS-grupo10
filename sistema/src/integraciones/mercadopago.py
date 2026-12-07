@@ -109,12 +109,13 @@ def crear_preferencia(
         ],
         "external_reference": referencia,
         "back_urls": {
-            "success": url_de_retorno,
-            "failure": url_de_retorno,
-            "pending": url_de_retorno,
-        },
-        "payment_methods": {"installments": 1},
-    }
+    "success": url_de_retorno,
+    "failure": url_de_retorno,
+    "pending": url_de_retorno,
+},
+"auto_return": "approved",
+"payment_methods": {"installments": 1},
+}
     respuesta = cliente.post("checkout/preferences", json=pedido, mock="crear_preferencia")
     datos = respuesta.datos
     if not isinstance(datos, dict) or not datos.get("id"):

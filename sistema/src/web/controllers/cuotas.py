@@ -104,8 +104,11 @@ def pagar(cuota_id: int):
     cuota = _cuota_propia_o_404(cuota_id)
     volver = url_for("cuotas.plan", estudio_id=cuota.plan.estudio_id)
     try:
-        preferencia = iniciar_pago(
-            cuota, g.usuario, url_for("cuotas.retorno", cuota_id=cuota.id, _external=True)
+               preferencia = iniciar_pago(
+            cuota,
+            g.usuario,
+            current_app.config["URL_BASE"]
+            + url_for("cuotas.retorno", cuota_id=cuota.id),
         )
     except ErrorDePago as error:
         db.session.rollback()
