@@ -130,7 +130,9 @@ class ClienteApi:
                 timeout=self.timeout,
                 transport=self.transport,
             ) as cliente:
-                respuesta = cliente.request(metodo, ruta, **opciones)
+                # Ruta vacía: el pedido va a la URL base tal cual, sin la barra final que httpx
+                # agregaría (el familiograma se llama así).
+                respuesta = cliente.request(metodo, ruta or self.url_base, **opciones)
         except httpx.TimeoutException:
             log.warning("%s no respondió en %s s: %s %s", self.nombre, self.timeout, metodo, ruta)
             raise self.error(
@@ -186,16 +188,20 @@ class ClienteApi:
 
 
 def _mensaje_de(respuesta: httpx.Response) -> str | None:
-    """El texto del cuerpo de error: `message` (PostgREST) o `detail` cuando es un texto (chatbot)."""
+    """El texto del cuerpo de error: `message` (PostgREST), `detail` cuando es un texto (chatbot),
+    `error` cuando es un texto (FedEx) o `error.mensaje` (familiograma)."""
     try:
         cuerpo = respuesta.json()
     except ValueError:
         return None
     if not isinstance(cuerpo, dict):
         return None
-    for clave in ("message", "detail"):
+    for clave in ("message", "detail", "error"):
         if isinstance(cuerpo.get(clave), str):
             return cuerpo[clave]
+    error = cuerpo.get("error")
+    if isinstance(error, dict) and isinstance(error.get("mensaje"), str):
+        return error["mensaje"]
     return None
 
 
