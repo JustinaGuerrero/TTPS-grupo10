@@ -11,7 +11,7 @@ Como el resto de las integraciones (src/integraciones/base.py), cualquier falla 
 ErrorDeIntegracion con un mensaje para el paciente, y con USE_MOCKS=1 responde con
 tests/fixtures/apis/chatbot/respuesta.json. Diferencias con las demás APIs:
 
-- Timeout de 20 s y no de 5 s (decisión S18): el chatbot usa IA y el contrato lo recomienda.
+- Timeout de 20 s y no de 5 s (decisión S19): el chatbot usa IA y el contrato lo recomienda.
 - Los errores de configuración (401) no se le muestran al paciente: se loguean y el paciente ve
   que el chatbot no está disponible. Un 503 muestra el `detail` del chatbot tal cual.
 - Un 429 no se reintenta solo: el paciente ve que tiene que esperar y vuelve a preguntar.
