@@ -1,0 +1,1038 @@
+{
+  "escenarios": [
+    {
+      "codigo": "E01",
+      "titulo": "E01 · Registrarse como médico tratante o gerente médico",
+      "guia": 9,
+      "titulo_viejo": "Registro de médicos y del personal del laboratorio",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#46"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E01 · Registrarse como médico tratante o gerente médico\n\n**Objetivo:** Que el médico tratante o el gerente médico obtenga acceso al sistema con su rol.\n"
+    },
+    {
+      "codigo": "E02",
+      "titulo": "E02 · Registrarse como administrativo o bioinformático",
+      "guia": 9,
+      "titulo_viejo": "Registro de médicos y del personal del laboratorio",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#46"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E02 · Registrarse como administrativo o bioinformático\n\n**Objetivo:** Que el administrativo o el bioinformático obtenga acceso al sistema con su rol.\n"
+    },
+    {
+      "codigo": "E03",
+      "titulo": "E03 · Dar de alta usuario",
+      "guia": 3,
+      "titulo_viejo": "Base: estados, notificaciones, integraciones y módulo de usuarios",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#22"
+      ],
+      "milestone": "Control 1 (17/11)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "infra"
+      ],
+      "cuerpo": "## E03 · Dar de alta usuario\n\n**Objetivo:** Centralizar la gestión de usuarios como alternativa al auto registro.\n"
+    },
+    {
+      "codigo": "E04",
+      "titulo": "E04 · Iniciar sesión",
+      "guia": 16,
+      "titulo_viejo": "Código de verificación y activación de la cuenta del paciente",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#55"
+      ],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E04 · Iniciar sesión\n\n**Objetivo:** Acceder al sistema protegiendo los datos genéticos de los pacientes.\n"
+    },
+    {
+      "codigo": "E05",
+      "titulo": "E05 · Activar cuenta del paciente",
+      "guia": 16,
+      "titulo_viejo": "Código de verificación y activación de la cuenta del paciente",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#55"
+      ],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E05 · Activar cuenta del paciente\n\n**Objetivo:** Que el paciente reemplace la contraseña provisoria y acceda a su vista.\n"
+    },
+    {
+      "codigo": "E06",
+      "titulo": "E06 · Dar de alta paciente",
+      "guia": 10,
+      "titulo_viejo": "Alta de paciente y familiograma",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#51"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E06 · Dar de alta paciente\n\n**Objetivo:** Registrar al paciente durante la consulta médica, porque puede que no vuelva.\n"
+    },
+    {
+      "codigo": "E07",
+      "titulo": "E07 · Buscar síntoma",
+      "guia": 4,
+      "titulo_viejo": "Patologías, síntomas SNOMED y validación del diagnóstico",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#45"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E07 · Buscar síntoma\n\n**Objetivo:** Que todos los médicos codifiquen los síntomas de igual forma, con la terminología SNOMED.\n"
+    },
+    {
+      "codigo": "E08",
+      "titulo": "E08 · Validar diagnóstico presuntivo",
+      "guia": 4,
+      "titulo_viejo": "Patologías, síntomas SNOMED y validación del diagnóstico",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#45"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E08 · Validar diagnóstico presuntivo\n\n**Objetivo:** Impedir el alta de un paciente cuyo diagnóstico presuntivo no coincide con sus síntomas.\n"
+    },
+    {
+      "codigo": "E09",
+      "titulo": "E09 · Registrar familiograma",
+      "guia": 10,
+      "titulo_viejo": "Alta de paciente y familiograma",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#51"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E09 · Registrar familiograma\n\n**Objetivo:** Identificar familiares con riesgo aumentado a los que conviene estudiar.\n"
+    },
+    {
+      "codigo": "E10",
+      "titulo": "E10 · Dar de alta estudio",
+      "guia": 11,
+      "titulo_viejo": "Alta de estudio con genes de Apigen",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#53"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E10 · Dar de alta estudio\n\n**Objetivo:** Iniciar el circuito del exoma clínico para un paciente.\n"
+    },
+    {
+      "codigo": "E11",
+      "titulo": "E11 · Consultar historial de estudios",
+      "guia": 5,
+      "titulo_viejo": "Historial de estudios y chatbot del paciente",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#50"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E11 · Consultar historial de estudios\n\n**Objetivo:** Ver los estudios de un paciente y el estado de cada uno.\n"
+    },
+    {
+      "codigo": "E12",
+      "titulo": "E12 · Solicitar reanálisis",
+      "guia": 21,
+      "titulo_viejo": "Reanálisis",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:analisis"
+      ],
+      "cuerpo": "## E12 · Solicitar reanálisis\n\n**Objetivo:** Analizar otros genes del mismo exoma sin nueva extracción ni nueva lectura del ADN.\n"
+    },
+    {
+      "codigo": "E13",
+      "titulo": "E13 · Emitir presupuesto",
+      "guia": 6,
+      "titulo_viejo": "Presupuesto, pago particular y registro financiero",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#47"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:pagos"
+      ],
+      "cuerpo": "## E13 · Emitir presupuesto\n\n**Objetivo:** Informar al paciente el costo del estudio antes del pago.\n"
+    },
+    {
+      "codigo": "E14",
+      "titulo": "E14 · Pagar estudio",
+      "guia": 6,
+      "titulo_viejo": "Presupuesto, pago particular y registro financiero",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#47"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:pagos"
+      ],
+      "cuerpo": "## E14 · Pagar estudio\n\n**Objetivo:** Pagar el estudio de forma particular para habilitar la reserva del turno.\n"
+    },
+    {
+      "codigo": "E15",
+      "titulo": "E15 · Aplicar cupón",
+      "guia": 12,
+      "titulo_viejo": "Cupones de descuento",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#49"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:pagos",
+        "integracion"
+      ],
+      "cuerpo": "## E15 · Aplicar cupón\n\n**Objetivo:** Descontar del presupuesto el beneficio que el médico tratante otorgó al paciente.\n"
+    },
+    {
+      "codigo": "E16",
+      "titulo": "E16 · Solicitar cobertura de obra social",
+      "guia": 17,
+      "titulo_viejo": "Cobertura de obra social y reautorización",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#54",
+        "#63",
+        "#64"
+      ],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:pagos",
+        "integracion"
+      ],
+      "cuerpo": "## E16 · Solicitar cobertura de obra social\n\n**Objetivo:** Que la obra social del paciente cubra el estudio.\n"
+    },
+    {
+      "codigo": "E17",
+      "titulo": "E17 · Autorizar cobertura",
+      "guia": 17,
+      "titulo_viejo": "Cobertura de obra social y reautorización",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#54",
+        "#63",
+        "#64"
+      ],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:pagos",
+        "integracion"
+      ],
+      "cuerpo": "## E17 · Autorizar cobertura\n\n**Objetivo:** Registrar la respuesta de la obra social para que el estudio avance o quede rechazado.\n"
+    },
+    {
+      "codigo": "E18",
+      "titulo": "E18 · Solicitar reautorización",
+      "guia": 17,
+      "titulo_viejo": "Cobertura de obra social y reautorización",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#54",
+        "#63",
+        "#64"
+      ],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:pagos",
+        "integracion"
+      ],
+      "cuerpo": "## E18 · Solicitar reautorización\n\n**Objetivo:** Destrabar un estudio rechazado cuando la justicia falla a favor del paciente.\n"
+    },
+    {
+      "codigo": "E19",
+      "titulo": "E19 · Reservar turno de extracción",
+      "guia": 7,
+      "titulo_viejo": "Turnos de extracción: reservar, cancelar y recordar",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#52"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E19 · Reservar turno de extracción\n\n**Objetivo:** Que el paciente acuda a un centro de extracción a tomarse la muestra.\n"
+    },
+    {
+      "codigo": "E20",
+      "titulo": "E20 · Cancelar turno",
+      "guia": 7,
+      "titulo_viejo": "Turnos de extracción: reservar, cancelar y recordar",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#52"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E20 · Cancelar turno\n\n**Objetivo:** Liberar un turno al que el paciente no puede asistir.\n"
+    },
+    {
+      "codigo": "E21",
+      "titulo": "E21 · Recordar turno",
+      "guia": 7,
+      "titulo_viejo": "Turnos de extracción: reservar, cancelar y recordar",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#52"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E21 · Recordar turno\n\n**Objetivo:** Evitar que el paciente olvide su turno de extracción.\n"
+    },
+    {
+      "codigo": "E22",
+      "titulo": "E22 · Registrar toma de muestra",
+      "guia": 8,
+      "titulo_viejo": "Toma de muestra por el bot e inasistencias",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#56",
+        "#57"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:turnos",
+        "integracion"
+      ],
+      "cuerpo": "## E22 · Registrar toma de muestra\n\n**Objetivo:** Informar al laboratorio central, sin intervención de personas, que la muestra está lista para retirar.\n"
+    },
+    {
+      "codigo": "E23",
+      "titulo": "E23 · Generar orden del día",
+      "guia": 13,
+      "titulo_viejo": "Orden del día y retiro de muestras",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#58",
+        "#65"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:turnos",
+        "integracion"
+      ],
+      "cuerpo": "## E23 · Generar orden del día\n\n**Objetivo:** Que cada transportista sepa qué centros de extracción visitar y en qué orden.\n"
+    },
+    {
+      "codigo": "E24",
+      "titulo": "E24 · Retirar muestras",
+      "guia": 13,
+      "titulo_viejo": "Orden del día y retiro de muestras",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#58",
+        "#65"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E24 · Retirar muestras\n\n**Objetivo:** Trasladar las muestras desde los centros de extracción al laboratorio central.\n"
+    },
+    {
+      "codigo": "E25",
+      "titulo": "E25 · Seguir ubicación de la muestra",
+      "guia": 18,
+      "titulo_viejo": "Seguimiento y llegada de las muestras al laboratorio central",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E25 · Seguir ubicación de la muestra\n\n**Objetivo:** Saber en todo momento por dónde va una muestra en traslado.\n"
+    },
+    {
+      "codigo": "E26",
+      "titulo": "E26 · Registrar llegada al laboratorio central",
+      "guia": 18,
+      "titulo_viejo": "Seguimiento y llegada de las muestras al laboratorio central",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:turnos"
+      ],
+      "cuerpo": "## E26 · Registrar llegada al laboratorio central\n\n**Objetivo:** Confirmar la recepción de las muestras en el laboratorio central.\n"
+    },
+    {
+      "codigo": "E27",
+      "titulo": "E27 · Solicitar nueva extracción",
+      "guia": 15,
+      "titulo_viejo": "Nueva extracción, datos crudos y toma del estudio",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#59"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:analisis"
+      ],
+      "cuerpo": "## E27 · Solicitar nueva extracción\n\n**Objetivo:** Reemplazar una muestra que no sirve, sin costo para el paciente.\n"
+    },
+    {
+      "codigo": "E28",
+      "titulo": "E28 · Armar sample set",
+      "guia": 14,
+      "titulo_viejo": "Sample set y autorización ministerial",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:corea"
+      ],
+      "cuerpo": "## E28 · Armar sample set\n\n**Objetivo:** Enviar las muestras a Corea en paquetes de 10 para obtener el envío gratuito.\n"
+    },
+    {
+      "codigo": "E29",
+      "titulo": "E29 · Solicitar autorización ministerial",
+      "guia": 14,
+      "titulo_viejo": "Sample set y autorización ministerial",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:corea",
+        "integracion"
+      ],
+      "cuerpo": "## E29 · Solicitar autorización ministerial\n\n**Objetivo:** Cumplir la exigencia del Ministerio de Salud de autorizar la salida de muestras al exterior.\n"
+    },
+    {
+      "codigo": "E30",
+      "titulo": "E30 · Programar retiro",
+      "guia": 19,
+      "titulo_viejo": "Retiro de FedEx y despacho del sample set",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:corea",
+        "integracion"
+      ],
+      "cuerpo": "## E30 · Programar retiro\n\n**Objetivo:** Coordinar con FedEx el retiro del sample set.\n"
+    },
+    {
+      "codigo": "E31",
+      "titulo": "E31 · Despachar sample set",
+      "guia": 19,
+      "titulo_viejo": "Retiro de FedEx y despacho del sample set",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:corea",
+        "integracion"
+      ],
+      "cuerpo": "## E31 · Despachar sample set\n\n**Objetivo:** Actualizar sin intervención los estados cuando FedEx retira el paquete.\n"
+    },
+    {
+      "codigo": "E32",
+      "titulo": "E32 · Cargar datos crudos",
+      "guia": 15,
+      "titulo_viejo": "Nueva extracción, datos crudos y toma del estudio",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#59"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:analisis"
+      ],
+      "cuerpo": "## E32 · Cargar datos crudos\n\n**Objetivo:** Poner los datos crudos a disposición del equipo de bioinformática.\n"
+    },
+    {
+      "codigo": "E33",
+      "titulo": "E33 · Tomar estudio",
+      "guia": 15,
+      "titulo_viejo": "Nueva extracción, datos crudos y toma del estudio",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#59"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:analisis"
+      ],
+      "cuerpo": "## E33 · Tomar estudio\n\n**Objetivo:** Que un solo bioinformático analice cada estudio y que los demás lo sepan.\n"
+    },
+    {
+      "codigo": "E34",
+      "titulo": "E34 · Registrar variante",
+      "guia": 20,
+      "titulo_viejo": "Variantes y resultado del estudio",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:analisis",
+        "integracion"
+      ],
+      "cuerpo": "## E34 · Registrar variante\n\n**Objetivo:** Dejar constancia de las variantes encontradas en los genes solicitados.\n"
+    },
+    {
+      "codigo": "E35",
+      "titulo": "E35 · Informar resultado",
+      "guia": 20,
+      "titulo_viejo": "Variantes y resultado del estudio",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:analisis",
+        "integracion"
+      ],
+      "cuerpo": "## E35 · Informar resultado\n\n**Objetivo:** Comunicar el diagnóstico al médico tratante y al paciente.\n"
+    },
+    {
+      "codigo": "E36",
+      "titulo": "E36 · Dar de alta patología",
+      "guia": 4,
+      "titulo_viejo": "Patologías, síntomas SNOMED y validación del diagnóstico",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#45"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:gestion",
+        "integracion"
+      ],
+      "cuerpo": "## E36 · Dar de alta patología\n\n**Objetivo:** Definir las patologías lisosomales y los síntomas que validan el diagnóstico presuntivo.\n"
+    },
+    {
+      "codigo": "E37",
+      "titulo": "E37 · Generar cupón",
+      "guia": 12,
+      "titulo_viejo": "Cupones de descuento",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#49"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:gestion",
+        "integracion"
+      ],
+      "cuerpo": "## E37 · Generar cupón\n\n**Objetivo:** Que el laboratorio otorgue descuentos a través de los médicos tratantes.\n"
+    },
+    {
+      "codigo": "E38",
+      "titulo": "E38 · Asignar cupón",
+      "guia": 12,
+      "titulo_viejo": "Cupones de descuento",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#49"
+      ],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:gestion"
+      ],
+      "cuerpo": "## E38 · Asignar cupón\n\n**Objetivo:** Que el médico tratante decida a qué pacientes beneficiar con sus cupones.\n"
+    },
+    {
+      "codigo": "E39",
+      "titulo": "E39 · Notificar",
+      "guia": 3,
+      "titulo_viejo": "Base: estados, notificaciones, integraciones y módulo de usuarios",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "infra",
+        "integracion"
+      ],
+      "cuerpo": "## E39 · Notificar\n\n**Objetivo:** Que cada usuario se entere de lo que tiene pendiente sin depender de llamados telefónicos.\n"
+    },
+    {
+      "codigo": "E40",
+      "titulo": "E40 · Consultar chatbot",
+      "guia": 5,
+      "titulo_viejo": "Historial de estudios y chatbot del paciente",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#50"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E40 · Consultar chatbot\n\n**Objetivo:** Responder las dudas del paciente sobre las patologías lisosomales.\n"
+    },
+    {
+      "codigo": "E41",
+      "titulo": "E41 · Registrar operación financiera",
+      "guia": 6,
+      "titulo_viejo": "Presupuesto, pago particular y registro financiero",
+      "primero": false,
+      "estado": "hecho",
+      "prs": [
+        "#47"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:pagos"
+      ],
+      "cuerpo": "## E41 · Registrar operación financiera\n\n**Objetivo:** Conservar desde el inicio la información de caja y deuda para el futuro tablero de control.\n"
+    },
+    {
+      "codigo": "E42",
+      "titulo": "E42 · Modificar datos del paciente",
+      "guia": 23,
+      "titulo_viejo": "Modificación de los datos del paciente y de sus familiares",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 1",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E42 · Modificar datos del paciente\n\n**Objetivo:** Que el médico tratante corrija los datos de un paciente y agregue o quite familiares después del alta, con cada cambio en el registro de cambios.\n"
+    },
+    {
+      "codigo": "E43",
+      "titulo": "E43 · Registrar cambios",
+      "guia": 22,
+      "titulo_viejo": "Registro de cambios (auditoría) y su consulta",
+      "primero": true,
+      "estado": "hecho",
+      "prs": [
+        "#48"
+      ],
+      "milestone": "Control 2 (24/11)",
+      "responsable": "Integrante 3",
+      "labels": [
+        "area:acceso"
+      ],
+      "cuerpo": "## E43 · Registrar cambios\n\n**Objetivo:** Saber qué cambió, quién lo cambió y cuándo en los datos de un paciente, de un estudio y de un sample set.\n"
+    },
+    {
+      "codigo": "E44",
+      "titulo": "E44 · Sugerir patología con el CDSS",
+      "guia": 24,
+      "titulo_viejo": "Sugerencia de patología del CDSS y su estrategia",
+      "primero": true,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E44 · Sugerir patología con el CDSS\n\n**Objetivo:** Que, mientras el médico tratante carga los síntomas, el CDSS (módulo 4) le sugiera la patología lisosomal que mejor coincide.\n"
+    },
+    {
+      "codigo": "E45",
+      "titulo": "E45 · Elegir la estrategia del CDSS",
+      "guia": 24,
+      "titulo_viejo": "Sugerencia de patología del CDSS y su estrategia",
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Control 3 (1/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:acceso",
+        "integracion"
+      ],
+      "cuerpo": "## E45 · Elegir la estrategia del CDSS\n\n**Objetivo:** Que el gerente médico elija con qué estrategia calcula el CDSS la patología sugerida.\n"
+    },
+    {
+      "codigo": "E46",
+      "titulo": "E46 · Pagar en cuotas con Mercado Pago",
+      "guia": null,
+      "titulo_viejo": null,
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:pagos",
+        "integracion"
+      ],
+      "antes": "Requerimiento nuevo del 23/11",
+      "cuerpo": "## E46 · Pagar en cuotas con Mercado Pago\n\n**Objetivo:** Que el paciente pague el estudio en una o varias cuotas con una billetera virtual.\n"
+    },
+    {
+      "codigo": "E47",
+      "titulo": "E47 · Consultar cuotas",
+      "guia": null,
+      "titulo_viejo": null,
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 2",
+      "labels": [
+        "area:pagos"
+      ],
+      "antes": "Requerimiento nuevo del 23/11",
+      "cuerpo": "## E47 · Consultar cuotas\n\n**Objetivo:** Que el administrativo sepa cuántas cuotas pagó cada paciente y cuáles debe.\n"
+    },
+    {
+      "codigo": "E48",
+      "titulo": "E48 · Dar acceso a la historia clínica",
+      "guia": null,
+      "titulo_viejo": null,
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:acceso"
+      ],
+      "antes": "Requerimiento nuevo del 23/11",
+      "cuerpo": "## E48 · Dar acceso a la historia clínica\n\n**Objetivo:** Que el paciente pueda atenderse con otros médicos y que ellos vean su historia clínica.\n"
+    },
+    {
+      "codigo": "E49",
+      "titulo": "E49 · Consultar historia clínica",
+      "guia": null,
+      "titulo_viejo": null,
+      "primero": false,
+      "estado": "falta",
+      "prs": [],
+      "milestone": "Entrega (8/12)",
+      "responsable": "Integrante 4",
+      "labels": [
+        "area:acceso"
+      ],
+      "antes": "Requerimiento nuevo del 23/11",
+      "cuerpo": "## E49 · Consultar historia clínica\n\n**Objetivo:** Que un médico vea lo que se sabe del paciente antes de atenderlo.\n"
+    }
+  ],
+  "viejas": [
+    {
+      "guia": 3,
+      "titulo": "Base: estados, notificaciones, integraciones y módulo de usuarios",
+      "escenarios": [
+        "E03",
+        "E39"
+      ]
+    },
+    {
+      "guia": 4,
+      "titulo": "Patologías, síntomas SNOMED y validación del diagnóstico",
+      "escenarios": [
+        "E07",
+        "E08",
+        "E36"
+      ]
+    },
+    {
+      "guia": 5,
+      "titulo": "Historial de estudios y chatbot del paciente",
+      "escenarios": [
+        "E11",
+        "E40"
+      ]
+    },
+    {
+      "guia": 6,
+      "titulo": "Presupuesto, pago particular y registro financiero",
+      "escenarios": [
+        "E13",
+        "E14",
+        "E41"
+      ]
+    },
+    {
+      "guia": 7,
+      "titulo": "Turnos de extracción: reservar, cancelar y recordar",
+      "escenarios": [
+        "E19",
+        "E20",
+        "E21"
+      ]
+    },
+    {
+      "guia": 8,
+      "titulo": "Toma de muestra por el bot e inasistencias",
+      "escenarios": [
+        "E22"
+      ]
+    },
+    {
+      "guia": 9,
+      "titulo": "Registro de médicos y del personal del laboratorio",
+      "escenarios": [
+        "E01",
+        "E02"
+      ]
+    },
+    {
+      "guia": 10,
+      "titulo": "Alta de paciente y familiograma",
+      "escenarios": [
+        "E06",
+        "E09"
+      ]
+    },
+    {
+      "guia": 11,
+      "titulo": "Alta de estudio con genes de Apigen",
+      "escenarios": [
+        "E10"
+      ]
+    },
+    {
+      "guia": 12,
+      "titulo": "Cupones de descuento",
+      "escenarios": [
+        "E15",
+        "E37",
+        "E38"
+      ]
+    },
+    {
+      "guia": 13,
+      "titulo": "Orden del día y retiro de muestras",
+      "escenarios": [
+        "E23",
+        "E24"
+      ]
+    },
+    {
+      "guia": 14,
+      "titulo": "Sample set y autorización ministerial",
+      "escenarios": [
+        "E28",
+        "E29"
+      ]
+    },
+    {
+      "guia": 15,
+      "titulo": "Nueva extracción, datos crudos y toma del estudio",
+      "escenarios": [
+        "E27",
+        "E32",
+        "E33"
+      ]
+    },
+    {
+      "guia": 16,
+      "titulo": "Código de verificación y activación de la cuenta del paciente",
+      "escenarios": [
+        "E04",
+        "E05"
+      ]
+    },
+    {
+      "guia": 17,
+      "titulo": "Cobertura de obra social y reautorización",
+      "escenarios": [
+        "E16",
+        "E17",
+        "E18"
+      ]
+    },
+    {
+      "guia": 18,
+      "titulo": "Seguimiento y llegada de las muestras al laboratorio central",
+      "escenarios": [
+        "E25",
+        "E26"
+      ]
+    },
+    {
+      "guia": 19,
+      "titulo": "Retiro de FedEx y despacho del sample set",
+      "escenarios": [
+        "E30",
+        "E31"
+      ]
+    },
+    {
+      "guia": 20,
+      "titulo": "Variantes y resultado del estudio",
+      "escenarios": [
+        "E34",
+        "E35"
+      ]
+    },
+    {
+      "guia": 21,
+      "titulo": "Reanálisis",
+      "escenarios": [
+        "E12"
+      ]
+    },
+    {
+      "guia": 22,
+      "titulo": "Registro de cambios (auditoría) y su consulta",
+      "escenarios": [
+        "E43"
+      ]
+    },
+    {
+      "guia": 23,
+      "titulo": "Modificación de los datos del paciente y de sus familiares",
+      "escenarios": [
+        "E42"
+      ]
+    },
+    {
+      "guia": 24,
+      "titulo": "Sugerencia de patología del CDSS y su estrategia",
+      "escenarios": [
+        "E44",
+        "E45"
+      ]
+    }
+  ],
+  "absorbidas": [
+    {
+      "guia": 25,
+      "titulo": "Avisos por el módulo de avisos (mail y WhatsApp)",
+      "escenarios": [
+        "E39"
+      ],
+      "prs": []
+    },
+    {
+      "guia": 26,
+      "titulo": "Autorización de la obra social desde su módulo",
+      "escenarios": [
+        "E16",
+        "E17"
+      ],
+      "prs": [
+        "#63",
+        "#64"
+      ]
+    }
+  ]
+}

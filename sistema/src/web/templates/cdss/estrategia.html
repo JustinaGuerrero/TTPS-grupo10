@@ -1,0 +1,48 @@
+{% extends "layout.html" %}
+
+{% block title %}Estrategia del CDSS{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Estrategia del CDSS</h1>
+  <p class="text-body-secondary">
+    El CDSS sugiere la patología lisosomal que mejor coincide con los síntomas que carga el médico
+    tratante. La estrategia define cómo elige esa patología y se guarda en el CDSS: el cambio se usa
+    desde la próxima consulta.
+  </p>
+
+  <div class="card shadow-sm mb-4" id="estrategia-vigente">
+    <div class="card-body">
+      <h2 class="h6 text-body-secondary mb-1">Estrategia vigente</h2>
+      {% if vigente %}
+        <p class="fs-5 mb-0">{{ nombre_vigente }}</p>
+      {% elif error_del_cdss %}
+        <div class="alert alert-warning mb-0" role="alert" id="cdss-sin-respuesta">
+          No se pudo consultar la estrategia vigente. {{ error_del_cdss }}
+        </div>
+      {% else %}
+        <p class="mb-0 text-body-secondary">No se pudo consultar la estrategia vigente.</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('cdss.guardar_estrategia') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <fieldset class="mb-3">
+      <legend class="h5">Elegir otra estrategia</legend>
+      {% for opcion in opciones %}
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="radio" name="estrategia"
+                 id="estrategia-{{ opcion.codigo }}" value="{{ opcion.codigo }}"
+                 aria-describedby="explicacion-{{ opcion.codigo }}"
+                 {% if opcion.codigo == vigente %}checked{% endif %} required>
+          <label class="form-check-label fw-semibold" for="estrategia-{{ opcion.codigo }}">
+            {{ opcion.nombre }}
+            {% if opcion.codigo == vigente %}<span class="badge text-bg-success ms-1">Vigente</span>{% endif %}
+          </label>
+          <div class="form-text" id="explicacion-{{ opcion.codigo }}">{{ opcion.explicacion }}</div>
+        </div>
+      {% endfor %}
+    </fieldset>
+    <button type="submit" class="btn btn-primary">Guardar estrategia</button>
+  </form>
+{% endblock %}

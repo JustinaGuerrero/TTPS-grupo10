@@ -1,0 +1,72 @@
+{% extends "layout.html" %}
+
+{% block title %}Mi presupuesto{% endblock %}
+
+{% block content %}
+  <h1 class="h3 mb-3">Mi presupuesto</h1>
+
+  {% if presupuesto is none %}
+    <p class="text-body-secondary" id="sin-presupuesto">
+      Tu estudio {{ estudio.codigo }} todavía no tiene presupuesto. Te avisamos cuando esté.
+    </p>
+  {% else %}
+    <div class="card shadow-sm mb-3">
+      <div class="card-body">
+        <dl class="row mb-0">
+          <dt class="col-sm-3">Estudio</dt>
+          <dd class="col-sm-9">{{ estudio.codigo }}</dd>
+          <dt class="col-sm-3">Genes a analizar</dt>
+          <dd class="col-sm-9">{{ presupuesto.cantidad_genes }}</dd>
+          <dt class="col-sm-3">Importe</dt>
+          <dd class="col-sm-9 fw-semibold" id="importe-total">{{ presupuesto.total_usd }} USD</dd>
+          <dt class="col-sm-3">Emitido</dt>
+          <dd class="col-sm-9">{{ presupuesto.emitido_en | fecha_hora }}</dd>
+          <dt class="col-sm-3">Estado del estudio</dt>
+          <dd class="col-sm-9 mb-0">{{ estudio.estado.nombre }}</dd>
+        </dl>
+      </div>
+    </div>
+    <p class="small text-body-secondary">
+      Incluye la extracción. El precio es fijo: 500 USD hasta 5 genes y 30 USD por cada gen adicional.
+    </p>
+
+    {% if plan %}
+      <div class="alert alert-info" id="plan-de-cuotas">
+        Pagás en {{ plan.cantidad_cuotas }} {{ "cuota" if plan.cantidad_cuotas == 1 else "cuotas" }}
+        con Mercado Pago ({{ plan.total_usd }} USD en total).
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('cuotas.plan', estudio_id=estudio.id) }}">Ver mis cuotas</a>
+    {% elif estudio.estado.value == "presupuestado" %}
+      <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" href="{{ url_for('pagos.pagar', estudio_id=estudio.id) }}">
+          Pagar con Mercado Pago
+        </a>
+        <a class="btn btn-outline-primary" href="{{ url_for('coberturas.elegir', estudio_id=estudio.id) }}">
+          Usar mi obra social
+        </a>
+      </div>
+    {% elif diferencia %}
+      <div class="alert alert-warning" id="falta-diferencia">
+        {{ cobertura.obra_social.nombre }} autorizó el {{ cobertura.porcentaje.normalize() }} %
+        ({{ cobertura.importe_cubierto_usd }} USD). Falta que pagues la diferencia:
+        <strong>{{ diferencia }} USD</strong>.
+      </div>
+      <a class="btn btn-primary" href="{{ url_for('pagos.pagar', estudio_id=estudio.id) }}">
+        Pagar la diferencia
+      </a>
+    {% elif cobertura and cobertura.estado.value == "pendiente" %}
+      <p class="mb-0" id="cobertura-pendiente">
+        Pediste la cobertura de {{ cobertura.obra_social.nombre }} ({{ cobertura.porcentaje.normalize() }} %).
+        El laboratorio le está pidiendo la autorización: te avisamos cuando responda.
+      </p>
+    {% elif cobertura and cobertura.estado.value == "rechazada" %}
+      <div class="alert alert-danger" id="cobertura-rechazada">
+        {{ cobertura.obra_social.nombre }} rechazó la cobertura de tu estudio. Si tenés una
+        resolución judicial favorable, podés
+        <a href="{{ url_for('coberturas.reautorizacion', estudio_id=estudio.id) }}">pedir la reautorización</a>.
+      </div>
+    {% else %}
+      <p class="text-body-secondary mb-0">Este estudio ya no está pendiente de pago.</p>
+    {% endif %}
+  {% endif %}
+{% endblock %}

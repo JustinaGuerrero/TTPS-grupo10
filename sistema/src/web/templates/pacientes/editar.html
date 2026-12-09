@@ -1,0 +1,59 @@
+{% extends "layout.html" %}
+{% from "macros/formularios.html" import campo %}
+
+{% block title %}Editar datos de {{ paciente.usuario.nombre_completo }}{% endblock %}
+
+{% block content %}
+  <nav aria-label="Ruta de navegación">
+    <ol class="breadcrumb">
+      <li class="breadcrumb-item"><a href="{{ url_for('pacientes.listar') }}">Mis pacientes</a></li>
+      <li class="breadcrumb-item">
+        <a href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">{{ paciente.usuario.nombre_completo }}</a>
+      </li>
+      <li class="breadcrumb-item active" aria-current="page">Editar datos</li>
+    </ol>
+  </nav>
+
+  <h1 class="h3 mb-1">Editar datos del paciente</h1>
+  <p class="text-body-secondary">
+    Corregí los datos y guardá. Cada cambio queda en el historial de cambios del paciente. Si cambiás
+    el mail, cambia también el mail con el que el paciente ingresa al sistema.
+  </p>
+
+  <form method="post" action="{{ url_for('pacientes.guardar', paciente_id=paciente.id) }}" data-validar novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <section class="card shadow-sm mb-3">
+      <div class="card-header">Datos del paciente</div>
+      <div class="card-body row g-3">
+        <div class="col-12 col-md-4">
+          {{ campo("dni", "DNI", datos.dni, errores, inputmode="numeric", pattern="[0-9]{7,8}",
+                   maxlength=8, ayuda="7 u 8 números, sin puntos.") }}
+        </div>
+        <div class="col-12 col-md-4">{{ campo("nombre", "Nombre", datos.nombre, errores, maxlength=100) }}</div>
+        <div class="col-12 col-md-4">{{ campo("apellido", "Apellido", datos.apellido, errores, maxlength=100) }}</div>
+        <div class="col-12 col-md-4">
+          {{ campo("fecha_nacimiento", "Fecha de nacimiento", datos.fecha_nacimiento, errores, tipo="date") }}
+        </div>
+        <div class="col-12 col-md-4">
+          {{ campo("telefono", "Teléfono", datos.telefono, errores, tipo="tel", maxlength=30) }}
+        </div>
+        <div class="col-12 col-md-4">
+          {{ campo("email", "Mail", datos.email, errores, tipo="email", maxlength=254) }}
+        </div>
+      </div>
+    </section>
+    <p class="small text-body-secondary">
+      Corregir la fecha de nacimiento no cambia si el Pompe del estudio es urgente: eso se mide al dar
+      de alta el estudio.
+    </p>
+
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Guardar cambios</button>
+      <a class="btn btn-outline-secondary" href="{{ url_for('pacientes.detalle', paciente_id=paciente.id) }}">Cancelar</a>
+    </div>
+  </form>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/formularios.js') }}" defer></script>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends "layout.html" %}
+
+{% block title %}Pagar estudio{% endblock %}
+
+{# Con una cobertura parcial autorizada, el importe final es la diferencia y no se usa cupón (G6). #}
+{% set paga_diferencia = not cupon and importe_final < presupuesto.total_usd %}
+
+{% block content %}
+  <h1 class="h3 mb-3">{{ "Pagar la diferencia" if paga_diferencia else "Pagar estudio" }}</h1>
+
+  <div class="card shadow-sm mb-3" style="max-width: 32rem;">
+    <div class="card-body">
+      <p class="mb-1">Estudio {{ estudio.codigo }}</p>
+      {% if paga_diferencia %}
+        <p class="mb-0 text-body-secondary" id="importe-presupuesto">Presupuesto: {{ presupuesto.total_usd }} USD</p>
+        <p class="mb-1 text-success" id="cubre-obra-social">
+          Cubre tu obra social: −{{ presupuesto.total_usd - importe_final }} USD
+        </p>
+      {% endif %}
+      {% if cupon %}
+        <p class="mb-0 text-body-secondary" id="importe-presupuesto">Presupuesto: {{ presupuesto.total_usd }} USD</p>
+        <p class="mb-1 text-success" id="descuento-cupon">
+          Cupón {{ cupon.codigo }} ({{ cupon.descuento_porcentaje }}%): −{{ descuento }} USD
+        </p>
+      {% endif %}
+      <p class="h4" id="importe-final">{{ importe_final }} USD</p>
+
+      <form method="post" action="{{ url_for('cuotas.armar', estudio_id=estudio.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        {% if cupon %}<input type="hidden" name="cupon_codigo" value="{{ cupon.codigo }}">{% endif %}
+        <fieldset class="mb-3" id="cantidad-de-cuotas">
+          <legend class="form-label fs-6">¿En cuántas cuotas lo pagás?</legend>
+          {% for cantidad, importes in opciones %}
+            <div class="form-check">
+              <input class="form-check-input" type="radio" name="cuotas" id="cuotas-{{ cantidad }}"
+                     value="{{ cantidad }}" {{ "checked" if loop.first }} required>
+              <label class="form-check-label" for="cuotas-{{ cantidad }}">
+                {% if cantidad == 1 %}
+                  1 pago de {{ importes[0] }} USD
+                {% else %}
+                  {{ cantidad }} cuotas de {{ importes[0] }} USD{% if importes[-1] != importes[0] %} (la última, {{ importes[-1] }} USD){% endif %}
+                {% endif %}
+              </label>
+            </div>
+          {% endfor %}
+        </fieldset>
+        <p class="small text-body-secondary">
+          Cuotas mensuales sin interés. La primera vence hoy y, cuando la pagás, ya podés sacar tu
+          turno. Cada cuota se paga en Mercado Pago, en pesos (ambiente de prueba: no se cobra nada real).
+        </p>
+        <button type="submit" class="btn btn-primary">Armar mi plan de pago</button>
+        <a class="btn btn-link" href="{{ url_for('pagos.presupuesto', estudio_id=estudio.id) }}">Volver</a>
+      </form>
+    </div>
+  </div>
+
+  {% if not cupon and not paga_diferencia %}
+    <div class="card shadow-sm" style="max-width: 32rem;">
+      <div class="card-body">
+        <h2 class="h5">¿Tenés un cupón de descuento?</h2>
+        <p class="small text-body-secondary">
+          Escribí el código o subí el PDF del cupón. El descuento se calcula sobre el total del presupuesto.
+        </p>
+        <form method="post" enctype="multipart/form-data"
+              action="{{ url_for('pagos.aplicar_cupon', estudio_id=estudio.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label for="codigo" class="form-label">Código del cupón</label>
+            <input type="text" class="form-control" id="codigo" name="codigo" maxlength="64" autocomplete="off">
+          </div>
+          <div class="mb-3">
+            <label for="pdf" class="form-label">o PDF del cupón</label>
+            <input type="file" class="form-control" id="pdf" name="pdf" accept="application/pdf">
+          </div>
+          <button type="submit" class="btn btn-outline-primary">Aplicar cupón</button>
+        </form>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}

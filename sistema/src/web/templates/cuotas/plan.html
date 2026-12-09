@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+
+{% block title %}Mis cuotas{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">Mis cuotas</h1>
+      <div class="text-body-secondary">
+        Estudio {{ estudio.codigo }} · {{ plan.cantidad_cuotas }} {{ "cuota" if plan.cantidad_cuotas == 1 else "cuotas" }} sin interés
+      </div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('pagos.presupuesto', estudio_id=estudio.id) }}">Mi presupuesto</a>
+  </div>
+
+  <div class="card shadow-sm mb-3">
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Total a pagar</dt>
+        <dd class="col-sm-9 fw-semibold" id="total-del-plan">{{ plan.total_usd }} USD</dd>
+        {% if plan.cupon %}
+          <dt class="col-sm-3">Cupón</dt>
+          <dd class="col-sm-9 text-success">{{ plan.cupon.codigo }}: −{{ plan.descuento_usd }} USD</dd>
+        {% endif %}
+        <dt class="col-sm-3">Cotización</dt>
+        <dd class="col-sm-9">1 USD = {{ plan.cotizacion_usd }} ARS, fija desde el {{ plan.armado_en | fecha_hora }}</dd>
+        <dt class="col-sm-3">Estado</dt>
+        <dd class="col-sm-9 mb-0" id="resumen">
+          {{ resumen.pagadas }} {{ "pagada" if resumen.pagadas == 1 else "pagadas" }}, {{ resumen.vencidas }} {{ "vencida" if resumen.vencidas == 1 else "vencidas" }}, {{ resumen.pendientes }} {{ "pendiente" if resumen.pendientes == 1 else "pendientes" }}
+          {% if resumen.completo %}· Plan completo{% else %}· Te falta pagar {{ resumen.adeudado_usd }} USD{% endif %}
+        </dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0" id="cuotas">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Cuota</th>
+            <th scope="col">Vence</th>
+            <th scope="col" class="text-end">Importe</th>
+            <th scope="col">Estado</th>
+            <th scope="col" class="text-end"><span class="visually-hidden">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cuota in plan.cuotas %}
+            {% set estado_cuota = estados[cuota.id] %}
+            <tr id="cuota-{{ cuota.numero }}">
+              <td>{{ cuota.numero }} de {{ plan.cantidad_cuotas }}</td>
+              <td>{{ cuota.vencimiento.strftime("%d/%m/%Y") }}</td>
+              <td class="text-end">
+                {{ cuota.importe_usd }} USD
+                <div class="small text-body-secondary">{{ cuota.importe_ars }} ARS</div>
+              </td>
+              <td>
+                {% if estado_cuota.value == "pagada" %}
+                  <span class="badge text-bg-success">Pagada</span>
+                  <div class="small text-body-secondary">{{ cuota.pagada_en | fecha_hora }}</div>
+                {% elif estado_cuota.value == "vencida" %}
+                  <span class="badge text-bg-danger">Vencida</span>
+                {% else %}
+                  <span class="badge text-bg-secondary">Pendiente</span>
+                {% endif %}
+              </td>
+              <td class="text-end">
+                {% if resumen.proxima and resumen.proxima.id == cuota.id %}
+                  <form method="post" action="{{ url_for('cuotas.pagar', cuota_id=cuota.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-primary btn-sm">Pagar con Mercado Pago</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <p class="small text-body-secondary mt-3">
+    Cada cuota se paga aparte en Mercado Pago, en pesos y en un solo pago. Las cuotas se pagan en
+    orden. Con la primera ya podés sacar tu turno de extracción. Mercado Pago está en su ambiente de
+    prueba: no se cobra nada real.
+  </p>
+{% endblock %}

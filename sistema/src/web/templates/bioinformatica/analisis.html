@@ -1,0 +1,88 @@
+{% extends "layout.html" %}
+
+{% block title %}Análisis {{ analisis.estudio.codigo }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">
+        Estudio {{ analisis.estudio.codigo }}
+        {% if analisis.estudio.pompe_urgente %}<span class="badge text-bg-danger ms-1 align-middle">Pompe urgente</span>{% endif %}
+      </h1>
+      <div class="text-body-secondary">
+        Tomado {{ analisis.tomado_en | fecha_hora }} ·
+        {{ "Evalúa hallazgos secundarios" if analisis.evalua_hallazgos_secundarios else "Sin hallazgos secundarios" }}
+      </div>
+    </div>
+    <a class="btn btn-outline-secondary" href="{{ url_for('bioinformatica.mis') }}">Mis análisis</a>
+  </div>
+
+  <p class="text-body-secondary">
+    Elegí un gen para ver sus variantes conocidas en Apigen y registrar la que encontraste. La
+    clasificación se copia de Apigen.
+  </p>
+
+  {% if error_apigen %}
+    <div class="alert alert-warning" id="error-apigen">
+      {{ error_apigen }} Por ahora solo se muestran los genes del análisis, sin los de hallazgos secundarios.
+    </div>
+  {% endif %}
+
+  <div class="card shadow-sm">
+    <div class="table-responsive">
+      <table class="table align-middle mb-0" id="genes">
+        <thead class="table-light">
+          <tr>
+            <th scope="col">Gen</th>
+            <th scope="col">Variantes registradas</th>
+            <th scope="col" class="text-end"><span class="visually-hidden">Acción</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for gen in genes %}
+            <tr id="gen-{{ gen.simbolo }}">
+              <td>
+                <span class="fw-semibold">{{ gen.simbolo }}</span>
+                {% if gen.hallazgo_secundario %}
+                  <div class="small text-body-secondary">Hallazgo secundario · {{ gen.condicion }}</div>
+                {% elif gen.agregado_a_mano %}
+                  <div class="small text-body-secondary">Agregado a mano por el médico</div>
+                {% endif %}
+              </td>
+              <td>
+                {% for variante in por_gen.get(gen.simbolo, []) %}
+                  <div class="small">{{ variante.hgvs_c }} · {{ variante.nombre_de_clasificacion }} · {{ variante.copias }} {{ "copia" if variante.copias == 1 else "copias" }}</div>
+                {% else %}
+                  <span class="text-body-secondary small">Ninguna</span>
+                {% endfor %}
+              </td>
+              <td class="text-end">
+                <a class="btn btn-sm btn-outline-primary"
+                   href="{{ url_for('bioinformatica.gen', analisis_id=analisis.id, gen=gen.simbolo) }}">Ver variantes</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card shadow-sm mt-4" id="finalizar">
+    <div class="card-body">
+      <h2 class="h5">Finalizar el análisis</h2>
+      <p class="text-body-secondary mb-3">
+        Cuando termines de registrar las variantes, finalizá: el sistema calcula el resultado con
+        Apigen, arma el PDF y les avisa al médico tratante y al paciente. Después no se pueden
+        agregar variantes.
+      </p>
+      <form method="post" action="{{ url_for('bioinformatica.finalizar_analisis', analisis_id=analisis.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-check mb-3">
+          <input class="form-check-input" type="checkbox" id="confirmar" name="confirmar" value="1" required>
+          <label class="form-check-label" for="confirmar">Registré todas las variantes que encontré</label>
+        </div>
+        <button type="submit" class="btn btn-danger">Finalizar e informar el resultado</button>
+      </form>
+    </div>
+  </div>
+{% endblock %}

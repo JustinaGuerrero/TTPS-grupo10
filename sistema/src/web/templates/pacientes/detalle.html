@@ -1,0 +1,174 @@
+{% extends "layout.html" %}
+{% from "snomed/_buscador.html" import buscador %}
+
+{% block title %}{{ paciente.usuario.nombre_completo }}{% endblock %}
+
+{% block content %}
+  <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+    <div>
+      <h1 class="h3 mb-1">{{ paciente.usuario.nombre_completo }}</h1>
+      <p class="text-body-secondary mb-0">DNI {{ paciente.dni }}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      {% if estudio %}
+        <span class="badge text-bg-info align-self-center">
+          Estudio {{ estudio.codigo }} · {{ estudio.estado.value|replace("_", " ")|capitalize }}
+        </span>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('estudios.nuevo', paciente_id=paciente.id) }}">Dar de alta estudio</a>
+      {% endif %}
+      <a class="btn btn-outline-primary" href="{{ url_for('pacientes.editar', paciente_id=paciente.id) }}">Editar datos</a>
+      <a class="btn btn-outline-secondary" href="{{ url_for('pacientes.listar') }}">Volver a mis pacientes</a>
+    </div>
+  </div>
+
+  <section class="card shadow-sm mb-3">
+    <div class="card-header">Datos clínicos</div>
+    <div class="card-body">
+      <dl class="row mb-0">
+        <dt class="col-sm-3">Fecha de nacimiento</dt>
+        <dd class="col-sm-9">{{ paciente.fecha_nacimiento }}</dd>
+        <dt class="col-sm-3">Teléfono y mail</dt>
+        <dd class="col-sm-9">{{ paciente.usuario.telefono }} · {{ paciente.usuario.email }}</dd>
+        <dt class="col-sm-3">Tipo de sospecha</dt>
+        <dd class="col-sm-9">{{ paciente.tipo_sospecha.value|capitalize }}</dd>
+        <dt class="col-sm-3">Resumen de historia clínica</dt>
+        <dd class="col-sm-9">{{ paciente.resumen_historia_clinica }}</dd>
+        <dt class="col-sm-3">Diagnóstico presuntivo</dt>
+        <dd class="col-sm-9">
+          {% for diagnostico in paciente.diagnosticos_presuntivos %}
+            <span class="badge text-bg-primary">{{ diagnostico.patologia.nombre }}</span>
+          {% endfor %}
+        </dd>
+        <dt class="col-sm-3">Síntomas</dt>
+        <dd class="col-sm-9">
+          {% for sintoma in paciente.sintomas %}
+            <span class="badge text-bg-secondary">{{ sintoma.termino.termino }}</span>
+          {% else %}Sin síntomas cargados.{% endfor %}
+        </dd>
+      </dl>
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-3">
+    <div class="card-header">Familiares</div>
+    <div class="card-body">
+      {% if paciente.familiares %}
+        <div class="list-group list-group-flush">
+          {% for familiar in paciente.familiares %}
+            <article class="list-group-item px-0">
+              <h2 class="h6">{{ familiar.nombre }} · {{ familiar.parentesco|capitalize }}</h2>
+              {% if familiar.dni %}<p class="small text-body-secondary mb-1">DNI {{ familiar.dni }}</p>{% endif %}
+              {% if familiar.paciente_vinculado_id %}
+                {% set estudio = estudios_vinculados.get(familiar.id) %}
+                <p class="mb-1">
+                  Paciente vinculado:
+                  {% if estudio %}
+                    {{ estudio.codigo }} · {{ estudio.estado.value|replace("_", " ")|capitalize }}
+                  {% else %}
+                    Sin estudio registrado.
+                  {% endif %}
+                </p>
+              {% endif %}
+              <p class="small mb-1">
+                Síntomas:
+                {% for sintoma in familiar.sintomas %}{{ sintoma.termino.termino }}{% if not loop.last %}, {% endif %}
+                {% else %}ninguno informado{% endfor %}
+              </p>
+              <p class="small mb-0">
+                Diagnósticos:
+                {% for diagnostico in familiar.patologias %}{{ diagnostico.patologia.nombre }}{% if not loop.last %}, {% endif %}
+                {% else %}ninguno informado{% endfor %}
+              </p>
+              <form method="post" class="mt-2"
+                    action="{{ url_for('pacientes.quitar_un_familiar', paciente_id=paciente.id, familiar_id=familiar.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button class="btn btn-outline-danger btn-sm" type="submit">Quitar familiar</button>
+              </form>
+            </article>
+          {% endfor %}
+        </div>
+        {% if paciente.familiograma_path %}
+          <a class="btn btn-outline-primary btn-sm mt-3"
+             href="{{ url_for('pacientes.descargar_familiograma', paciente_id=paciente.id) }}">
+            Descargar familiograma PDF
+          </a>
+        {% else %}
+          <form method="post" action="{{ url_for('pacientes.regenerar_familiograma', paciente_id=paciente.id) }}"
+                class="mt-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-outline-primary btn-sm" type="submit">Reintentar familiograma</button>
+          </form>
+        {% endif %}
+      {% else %}
+        <p class="text-body-secondary mb-0">No se informaron familiares.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="card shadow-sm mb-3" id="agregar-familiar">
+    <div class="card-header">Agregar familiar</div>
+    <div class="card-body">
+      {% if errores %}
+        <div class="alert alert-danger" role="alert" id="errores-familiar">
+          <ul class="mb-0">
+            {% for mensaje in errores.values() %}<li>{{ mensaje }}</li>{% endfor %}
+          </ul>
+        </div>
+      {% endif %}
+      <form method="post" action="{{ url_for('pacientes.agregar_un_familiar', paciente_id=paciente.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="row g-3">
+          <div class="col-12 col-md-4">
+            <label for="familiar-parentesco" class="form-label">Parentesco</label>
+            <select class="form-select" id="familiar-parentesco" name="familiares_parentesco">
+              <option value="">Elegí un parentesco</option>
+              {% for parentesco in parentescos %}
+                <option value="{{ parentesco }}"
+                        {% if familiar and familiar.parentesco == parentesco %}selected{% endif %}>
+                  {{ parentesco|capitalize }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="familiar-nombre" class="form-label">Nombre</label>
+            <input class="form-control" id="familiar-nombre" name="familiares_nombre"
+                   value="{{ familiar.nombre if familiar else '' }}">
+          </div>
+          <div class="col-12 col-md-4">
+            <label for="familiar-dni" class="form-label">DNI (opcional)</label>
+            <input class="form-control" id="familiar-dni" name="familiares_dni" inputmode="numeric"
+                   maxlength="8" value="{{ familiar.dni if familiar else '' }}">
+          </div>
+          <div class="col-12">
+            {{ buscador("buscar-sintomas-nuevo-familiar", "familiares_sintomas_0", "Síntomas",
+                        familiar.sintomas if familiar else [], url_busqueda, multiple=True) }}
+          </div>
+          <div class="col-12">
+            <label for="familiar-patologias" class="form-label">Patologías con diagnóstico confirmado</label>
+            <select class="form-select" id="familiar-patologias" name="familiares_patologias_0" multiple size="4">
+              {% for patologia in patologias %}
+                <option value="{{ patologia.id }}"
+                        {% if familiar and patologia.id|string in familiar.patologias %}selected{% endif %}>
+                  {{ patologia.nombre }}
+                </option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="col-12">
+            <button type="submit" class="btn btn-primary">Agregar familiar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <a class="btn btn-outline-secondary" href="{{ url_for('auditoria.historial', entidad='paciente', entidad_id=paciente.id) }}">
+    Historial de cambios
+  </a>
+{% endblock %}
+
+{% block scripts %}
+  <script src="{{ url_for('static', filename='js/buscador_snomed.js') }}" defer></script>
+{% endblock %}
