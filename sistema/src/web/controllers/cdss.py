@@ -1,15 +1,22 @@
-"""Controlador del CDSS (E44 Sugerir patología con el CDSS), del médico tratante.
+"""Controlador del CDSS (E44 Sugerir patología con el CDSS y E45 Elegir la estrategia del CDSS).
 
-- POST /cdss/sugerencia: recibe {"sintomas": [códigos SNOMED]} por fetch desde el formulario de
-  alta del paciente (con X-CSRFToken) y devuelve la sugerencia en JSON. Si el CDSS no responde,
-  devuelve 503 con un mensaje para mostrar: el alta sigue funcionando sin sugerencia.
-
-E45 (estrategia del CDSS, del gerente médico) agrega acá sus rutas.
+- POST /cdss/sugerencia, del médico tratante: recibe {"sintomas": [códigos SNOMED]} por fetch
+  desde el formulario de alta del paciente (con X-CSRFToken) y devuelve la sugerencia en JSON. Si
+  el CDSS no responde, devuelve 503 con un mensaje para mostrar: el alta sigue sin sugerencia.
+- GET y POST /cdss/estrategia, del gerente médico: la estrategia vigente, consultada al CDSS, y
+  el cambio de estrategia (G23). Si el CDSS no responde, la pantalla lo dice.
 """
 
-from flask import Blueprint, jsonify, request
+from flask import Blueprint, flash, g, jsonify, redirect, render_template, request, url_for
 
-from src.core.cdss import sugerir
+from src.core.cdss import (
+    OPCIONES_DE_ESTRATEGIA,
+    ErrorDeEstrategia,
+    cambiar_estrategia,
+    estrategia_vigente,
+    nombre_de_estrategia,
+    sugerir,
+)
 from src.core.usuarios import roles
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
@@ -44,3 +51,52 @@ def sugerencia():
     if resultado is None:
         return jsonify({"compatible": None, "patologias": [], "ranking": [], "mensaje": None})
     return jsonify(resultado.como_json())
+
+
+@bp.get("/estrategia")
+@login_required
+@rol_requerido(roles.GERENTE_MEDICO)
+def estrategia():
+    """E45.1: la estrategia vigente del CDSS y las tres para elegir."""
+    try:
+        vigente = estrategia_vigente()
+    except ErrorDeIntegracion as error:
+        return _pantalla_de_estrategia(None, error.mensaje)
+    return _pantalla_de_estrategia(vigente)
+
+
+@bp.post("/estrategia")
+@login_required
+@rol_requerido(roles.GERENTE_MEDICO)
+def guardar_estrategia():
+    """E45.2 y E45.3: informa al CDSS la estrategia elegida."""
+    try:
+        nueva = cambiar_estrategia(request.form.get("estrategia", ""), g.usuario)
+    except ErrorDeEstrategia as error:
+        flash(str(error), "error")
+        return _pantalla_de_estrategia(_vigente_o_none()), 400
+    except ErrorDeIntegracion as error:
+        flash(f"No se cambió la estrategia. {error.mensaje}", "error")
+        return _pantalla_de_estrategia(None), 503
+    flash(
+        f"El CDSS usa la estrategia «{nombre_de_estrategia(nueva)}» desde la próxima consulta.",
+        "exito",
+    )
+    return redirect(url_for("cdss.estrategia"))
+
+
+def _vigente_o_none() -> str | None:
+    try:
+        return estrategia_vigente()
+    except ErrorDeIntegracion:
+        return None
+
+
+def _pantalla_de_estrategia(vigente: str | None, error_del_cdss: str | None = None):
+    return render_template(
+        "cdss/estrategia.html",
+        vigente=vigente,
+        nombre_vigente=nombre_de_estrategia(vigente),
+        opciones=OPCIONES_DE_ESTRATEGIA,
+        error_del_cdss=error_del_cdss,
+    )

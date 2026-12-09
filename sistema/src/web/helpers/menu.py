@@ -55,6 +55,7 @@ MENU_POR_ROL: dict[str, list[ItemDeMenu]] = {
     roles.GERENTE_MEDICO: [
         ItemDeMenu("Patologías", "patologias.listar"),
         ItemDeMenu("Cupones", "cupones.listar"),
+        ItemDeMenu("Estrategia del CDSS", "cdss.estrategia"),
     ],
     roles.ADMINISTRADOR_GENERAL: [
         ItemDeMenu("Usuarios", "usuarios.listar"),
