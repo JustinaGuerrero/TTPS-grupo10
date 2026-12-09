@@ -15,8 +15,7 @@
     <div class="alert alert-danger" role="alert">{{ errores["medico"] }}</div>
   {% endif %}
 
-  <form method="post" enctype="multipart/form-data" data-validar data-pacientes-alta
-        data-url-transcripcion="{{ url_transcripcion }}" novalidate>
+  <form method="post" enctype="multipart/form-data" data-validar data-pacientes-alta novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <section class="card shadow-sm mb-3">
       <div class="card-header">Datos del paciente</div>
@@ -58,10 +57,13 @@
             <div class="invalid-feedback d-block">{{ errores["resumen_historia_clinica"] }}</div>
           {% endif %}
           <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
-            <button type="button" class="btn btn-outline-primary btn-sm" data-grabar>Grabar resumen</button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" data-detener disabled>Detener y transcribir</button>
+            <button type="button" class="btn btn-outline-primary btn-sm" data-dictar>Dictar resumen</button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" data-detener disabled>Detener</button>
             <input type="file" name="resumen_audio" accept="audio/webm" hidden data-audio>
             <span class="small text-body-secondary" aria-live="polite" data-transcripcion-estado></span>
+          </div>
+          <div class="form-text">
+            El navegador transcribe lo que dictás (Chrome o Edge). Revisá y corregí el texto antes de guardar.
           </div>
         </div>
       </div>
