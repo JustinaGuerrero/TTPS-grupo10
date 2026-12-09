@@ -1,8 +1,52 @@
-[
-  {"codigo": "386661006", "termino": "Fiebre"},
-  {"codigo": "49727002", "termino": "Tos"},
-  {"codigo": "267036007", "termino": "Disnea"},
-  {"codigo": "21522001", "termino": "Dolor abdominal"},
-  {"codigo": "25064002", "termino": "Cefalea"},
-  {"codigo": "84229001", "termino": "Fatiga"}
-]
+{
+  "resultados": [
+    {
+      "sctid": "386661006",
+      "termino_preferido": "fiebre",
+      "termino_coincidente": "fiebre",
+      "estrategia": "exacta",
+      "similitud": null,
+      "origen": "snomed"
+    },
+    {
+      "sctid": "49727002",
+      "termino_preferido": "tos",
+      "termino_coincidente": "tos",
+      "estrategia": "prefijo",
+      "similitud": null,
+      "origen": "snomed"
+    },
+    {
+      "sctid": "267036007",
+      "termino_preferido": "disnea",
+      "termino_coincidente": "falta de aire",
+      "estrategia": "semantica",
+      "similitud": 0.93,
+      "origen": "snomed"
+    },
+    {
+      "sctid": "21522001",
+      "termino_preferido": "dolor abdominal",
+      "termino_coincidente": "dolor abdominal",
+      "estrategia": "prefijo",
+      "similitud": null,
+      "origen": "snomed"
+    },
+    {
+      "sctid": "25064002",
+      "termino_preferido": "cefalea",
+      "termino_coincidente": "cefalea",
+      "estrategia": "prefijo",
+      "similitud": null,
+      "origen": "snomed"
+    },
+    {
+      "sctid": "84229001",
+      "termino_preferido": "fatiga",
+      "termino_coincidente": "fatiga",
+      "estrategia": "lexica",
+      "similitud": 0.67,
+      "origen": "snomed"
+    }
+  ]
+}
