@@ -341,7 +341,7 @@ Nombre, apellido, mail y teléfono están en el usuario del paciente, que se cre
 | dni | text | UK | |
 | fecha_nacimiento | date | | Define si es menor y si un estudio es Pompe urgente |
 | tipo_sospecha | text | | `clinica` o `familiar` |
-| resumen_historia_clinica | text | | Transcripción del audio. Obligatorio |
+| resumen_historia_clinica | text | | Dictado (lo transcribe el navegador) o escrito. Obligatorio |
 | resumen_audio_path | text | | Audio original en Storage |
 | familiograma_path | text | | PDF de la API de familiograma. Es el único dato opcional |
 | medico_tratante_id | bigint | FK → medicos | Quien lo dio de alta |
