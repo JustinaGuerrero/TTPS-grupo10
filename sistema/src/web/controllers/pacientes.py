@@ -8,7 +8,6 @@ from flask import (
     abort,
     flash,
     g,
-    jsonify,
     redirect,
     render_template,
     request,
@@ -34,7 +33,7 @@ from src.core.pacientes.parentescos import PARENTESCOS
 from src.core.pacientes.servicios import guardar_audio
 from src.core.patologias import listar_patologias
 from src.core.usuarios import enviar_credenciales, roles
-from src.integraciones import storage, transcripcion
+from src.integraciones import storage
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
 from src.web.helpers.svg import respuesta_svg
@@ -128,25 +127,6 @@ def crear():
     if paciente.familiares and not hubo_familiograma:
         flash("El familiograma quedó pendiente; podés reintentarlo desde el detalle.", "aviso")
     return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
-
-
-@bp.post("/transcribir")
-@login_required
-@rol_requerido(roles.MEDICO_TRATANTE)
-def transcribir():
-    archivo = request.files.get("audio")
-    if archivo is None:
-        return jsonify({"error": "Adjuntá un audio para transcribir."}), 400
-    audio = archivo.read(MAXIMO_AUDIO_BYTES + 1)
-    if not audio:
-        return jsonify({"error": "El audio está vacío."}), 400
-    if len(audio) > MAXIMO_AUDIO_BYTES:
-        return jsonify({"error": "El audio no puede superar los 10 MB."}), 413
-    try:
-        texto = transcripcion.transcribir(audio)
-    except ErrorDeIntegracion as error:
-        return jsonify({"error": error.mensaje}), 503
-    return jsonify({"texto": texto})
 
 
 @bp.get("/<int:paciente_id>")
@@ -345,5 +325,4 @@ def _formulario(datos: DatosDeAlta, errores: dict[str, str] | None = None):
         patologias=listar_patologias(),
         parentescos=PARENTESCOS,
         url_busqueda=url_for("snomed.terminos"),
-        url_transcripcion=url_for("pacientes.transcribir"),
     )
