@@ -73,6 +73,7 @@ class Config:
         self.CHATBOT_TOKEN = os.getenv("CHATBOT_TOKEN")
         self.TRANSCRIPCION_URL = os.getenv("TRANSCRIPCION_URL")
         self.FAMILIOGRAMA_URL = os.getenv("FAMILIOGRAMA_URL")
+        self.FAMILIOGRAMA_KEY = os.getenv("FAMILIOGRAMA_KEY")
         self.CUPONES_URL = os.getenv("CUPONES_URL")
         self.CUPONES_KEY = os.getenv("CUPONES_KEY")
         self.OBRAS_SOCIALES_URL = os.getenv("OBRAS_SOCIALES_URL")
@@ -85,7 +86,8 @@ class Config:
         # FedEx (módulo 10, E30): retira los sample sets. Borrador provisorio en docs/apis/fedex.md.
         # LABORATORIO_DIRECCION es el lugar del retiro: la dirección del laboratorio central.
         self.FEDEX_URL = os.getenv("FEDEX_URL")
-        self.FEDEX_KEY = os.getenv("FEDEX_KEY")
+        self.FEDEX_USER = os.getenv("FEDEX_USER")
+        self.FEDEX_PASS = os.getenv("FEDEX_PASS")
         self.LABORATORIO_DIRECCION = os.getenv("LABORATORIO_DIRECCION")
         # Módulo de avisos (módulo 7, E39): manda el mail de los avisos. Sin AVISOS_URL, los avisos
         # salen por mail SMTP.

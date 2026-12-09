@@ -64,9 +64,9 @@ def test_alta_completa_envia_credenciales_y_registra_auditoria(
     generar = familiograma.generar
     payloads = []
 
-    def capturar_payload(familiares, **opciones):
-        payloads.extend(familiares)
-        return generar(familiares, **opciones)
+    def capturar_payload(personas, **opciones):
+        payloads.extend(personas)
+        return generar(personas, **opciones)
 
     monkeypatch.setattr(familiograma, "generar", capturar_payload)
 
@@ -94,7 +94,7 @@ def test_alta_completa_envia_credenciales_y_registra_auditoria(
         assert len(paciente.diagnosticos_presuntivos) == 1
         assert len(paciente.familiares) == 1
         assert paciente.familiares[0].paciente_vinculado_id is None
-        assert paciente.familiograma_path == f"pacientes/{paciente_id}/familiograma.pdf"
+        assert paciente.familiograma_path == f"pacientes/{paciente_id}/familiograma.svg"
         assert (tmp_path / paciente.familiograma_path).is_file()
         assert (
             db.session.scalar(
@@ -114,14 +114,23 @@ def test_alta_completa_envia_credenciales_y_registra_auditoria(
     assert len(mensajes) == 1
     assert "Contraseña:" in mensajes[0].body
     assert "ana.paciente@exoma.test" in mensajes[0].recipients
-    assert payloads == [
-        {
-            "parentesco": "madre",
-            "nombre": "Eva Prueba",
-            "sintomas": [{"codigo": "S-SEC-1", "termino": "Síntoma secundario uno"}],
-            "patologias": ["Pompe de prueba"],
-        }
-    ]
+    paciente_enviado, familiar_enviado = payloads
+    assert paciente_enviado["parentesco"] == 0
+    assert [d["nombre"] for d in paciente_enviado["diagnosticos"]] == ["Pompe de prueba"]
+    assert paciente_enviado["sintomas"]
+    assert familiar_enviado == {
+        "parentesco": 1,
+        "nombre": "Eva",
+        "apellido": "Prueba",
+        "sexo": "mujer",
+        "sintomas": [{"codigo": "S-SEC-1", "nombre": "Síntoma secundario uno"}],
+        "diagnosticos": [
+            {"codigo": familiar_enviado["diagnosticos"][0]["codigo"], "nombre": "Pompe de prueba"}
+        ],
+    }
+    assert familiar_enviado["diagnosticos"][0]["codigo"]
+    for persona in payloads:
+        assert "dni" not in persona
 
 
 def test_rechazo_de_e08_no_guarda_y_preserva_el_formulario(
@@ -251,7 +260,7 @@ def test_familiograma_caido_se_reintenta_sin_perder_el_alta(
     assert retry.status_code == 302
     with app.app_context():
         paciente = db.session.get(Paciente, paciente_id)
-        assert paciente.familiograma_path == f"pacientes/{paciente_id}/familiograma.pdf"
+        assert paciente.familiograma_path == f"pacientes/{paciente_id}/familiograma.svg"
         assert (tmp_path / paciente.familiograma_path).is_file()
 
 
