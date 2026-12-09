@@ -1,6 +1,5 @@
 """Alta, consulta y modificación de pacientes del médico tratante (E06, E09, E42)."""
 
-import io
 import logging
 
 import sqlalchemy as sa
@@ -13,7 +12,6 @@ from flask import (
     redirect,
     render_template,
     request,
-    send_file,
     url_for,
 )
 
@@ -32,13 +30,14 @@ from src.core.pacientes import (
     quitar_familiar,
     reintentar_familiograma,
 )
-from src.core.pacientes.alta import PARENTESCOS
+from src.core.pacientes.parentescos import PARENTESCOS
 from src.core.pacientes.servicios import guardar_audio
 from src.core.patologias import listar_patologias
 from src.core.usuarios import enviar_credenciales, roles
 from src.integraciones import storage, transcripcion
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
+from src.web.helpers.svg import respuesta_svg
 
 MAXIMO_AUDIO_BYTES = 10 * 1024 * 1024
 log = logging.getLogger(__name__)
@@ -258,7 +257,7 @@ def regenerar_familiograma(paciente_id: int):
     return redirect(url_for("pacientes.detalle", paciente_id=paciente.id))
 
 
-@bp.get("/<int:paciente_id>/familiograma.pdf")
+@bp.get("/<int:paciente_id>/familiograma.svg")
 @login_required
 @rol_requerido(roles.MEDICO_TRATANTE)
 def descargar_familiograma(paciente_id: int):
@@ -270,11 +269,10 @@ def descargar_familiograma(paciente_id: int):
     except ErrorDeIntegracion:
         log.exception("No se pudo descargar el familiograma del paciente %s", paciente.id)
         abort(503)
-    return send_file(
-        io.BytesIO(contenido),
-        mimetype="application/pdf",
-        as_attachment=True,
-        download_name=f"familiograma-{paciente.id}.pdf",
+    return respuesta_svg(
+        contenido,
+        f"familiograma-{paciente.id}.svg",
+        descargar=request.args.get("descargar") == "1",
     )
 
 

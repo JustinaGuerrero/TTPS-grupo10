@@ -3,6 +3,7 @@
 import logging
 
 from src.core.auditoria import Accion, Entidad, registrar
+from src.core.pacientes.familiograma import personas_para_la_api
 from src.core.pacientes.modelos import Paciente
 from src.integraciones import familiograma, storage
 from src.integraciones.base import ErrorDeIntegracion
@@ -11,26 +12,16 @@ log = logging.getLogger(__name__)
 
 
 def reintentar_familiograma(paciente: Paciente) -> bool:
-    """Pide y guarda el PDF del familiograma. Lanza ErrorDeIntegracion ante una falla."""
+    """Pide y guarda el SVG del familiograma. Lanza ErrorDeIntegracion ante una falla."""
     if not paciente.familiares:
         return False
-    contenido = familiograma.generar(
-        [
-            {
-                "parentesco": fila.parentesco,
-                "nombre": fila.nombre,
-                "sintomas": [
-                    {"codigo": sintoma.termino.codigo, "termino": sintoma.termino.termino}
-                    for sintoma in fila.sintomas
-                ],
-                "patologias": [
-                    fila_patologia.patologia.nombre for fila_patologia in fila.patologias
-                ],
-            }
-            for fila in paciente.familiares
-        ]
+    contenido = familiograma.generar(personas_para_la_api(paciente))
+    ruta = storage.subir(
+        f"pacientes/{paciente.id}/familiograma.svg",
+        contenido,
+        tipo=familiograma.TIPO_DE_IMAGEN,
+        reemplazar=True,
     )
-    ruta = storage.subir(f"pacientes/{paciente.id}/familiograma.pdf", contenido, reemplazar=True)
     anterior = paciente.familiograma_path
     paciente.familiograma_path = ruta
     registrar(

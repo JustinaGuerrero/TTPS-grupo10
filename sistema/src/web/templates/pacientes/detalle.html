@@ -57,7 +57,7 @@
         <div class="list-group list-group-flush">
           {% for familiar in paciente.familiares %}
             <article class="list-group-item px-0">
-              <h2 class="h6">{{ familiar.nombre }} · {{ familiar.parentesco|capitalize }}</h2>
+              <h2 class="h6">{{ familiar.nombre }} · {{ familiar.parentesco|replace("_", " ")|capitalize }}</h2>
               {% if familiar.dni %}<p class="small text-body-secondary mb-1">DNI {{ familiar.dni }}</p>{% endif %}
               {% if familiar.paciente_vinculado_id %}
                 {% set estudio = estudios_vinculados.get(familiar.id) %}
@@ -89,9 +89,14 @@
           {% endfor %}
         </div>
         {% if paciente.familiograma_path %}
-          <a class="btn btn-outline-primary btn-sm mt-3"
-             href="{{ url_for('pacientes.descargar_familiograma', paciente_id=paciente.id) }}">
-            Descargar familiograma PDF
+          <figure class="mt-3 mb-0">
+            <img class="img-fluid border rounded bg-white p-2" id="familiograma"
+                 src="{{ url_for('pacientes.descargar_familiograma', paciente_id=paciente.id) }}"
+                 alt="Familiograma del paciente">
+          </figure>
+          <a class="btn btn-outline-primary btn-sm mt-2"
+             href="{{ url_for('pacientes.descargar_familiograma', paciente_id=paciente.id, descargar=1) }}">
+            Descargar familiograma
           </a>
         {% else %}
           <form method="post" action="{{ url_for('pacientes.regenerar_familiograma', paciente_id=paciente.id) }}"
@@ -126,7 +131,7 @@
               {% for parentesco in parentescos %}
                 <option value="{{ parentesco }}"
                         {% if familiar and familiar.parentesco == parentesco %}selected{% endif %}>
-                  {{ parentesco|capitalize }}
+                  {{ parentesco|replace("_", " ")|capitalize }}
                 </option>
               {% endfor %}
             </select>

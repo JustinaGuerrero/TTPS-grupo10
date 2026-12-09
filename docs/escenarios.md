@@ -264,7 +264,7 @@ Convenciones usadas:
 3. El médico tratante indica si el familiar tiene diagnóstico de alguna patología lisosomal.
 4. El médico tratante repite los episodios anteriores por cada familiar.
 5. El sistema envía los familiares a la API de familiograma.
-6. El sistema asocia al paciente el familiograma en PDF devuelto.
+6. El sistema asocia al paciente el familiograma (SVG) devuelto.
 
 ## E10 · Dar de alta estudio
 

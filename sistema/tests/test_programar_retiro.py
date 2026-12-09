@@ -458,23 +458,36 @@ def test_el_listado_sin_filtro_o_con_un_estado_desconocido_muestra_todos(
 # --- cliente de FedEx ---
 
 
+# Basic Auth de "grupo-de-prueba:clave-de-prueba".
+AUTORIZACION = "Basic Z3J1cG8tZGUtcHJ1ZWJhOmNsYXZlLWRlLXBydWViYQ=="
+
+
 def _cliente(responder, **opciones) -> ClienteApi:
     return ClienteApi(
         "FedEx",
         "https://fedex.prueba.test",
-        headers={"x-api-key": "clave-de-prueba"},
+        headers={"Authorization": AUTORIZACION},
         transport=httpx.MockTransport(responder),
         **opciones,
     )
 
 
-def test_programar_retiro_manda_dia_hora_y_lugar_y_devuelve_la_url_de_estado():
+def test_programar_retiro_manda_lugar_y_fecha_y_devuelve_la_url_de_seguimiento():
     pedidos = []
 
     def responder(pedido: httpx.Request) -> httpx.Response:
         pedidos.append(pedido)
         return httpx.Response(
-            200, json={"id": "FDX-77", "url_estado": "https://fedex.prueba.test/retiros/FDX-77"}
+            201,
+            json={
+                "mensaje": "Retiro programado correctamente",
+                "retiro": {
+                    "id": "FDX-77",
+                    "lugar": "Laboratorio central, calle 50",
+                    "fecha_programada": "2026-12-09T10:30:00-03:00",
+                    "url_seguimiento": "https://fedex.prueba.test/retiros/FDX-77",
+                },
+            },
         )
 
     retiro = fedex.programar_retiro(
@@ -484,24 +497,34 @@ def test_programar_retiro_manda_dia_hora_y_lugar_y_devuelve_la_url_de_estado():
     assert retiro == fedex.RetiroFedex("FDX-77", "https://fedex.prueba.test/retiros/FDX-77")
     (pedido,) = pedidos
     assert (pedido.method, pedido.url.path) == ("POST", "/retiros")
-    assert pedido.headers["x-api-key"] == "clave-de-prueba"
+    assert pedido.headers["authorization"] == AUTORIZACION
     assert json.loads(pedido.content) == {
-        "dia": "2026-12-09",
-        "hora": "10:30",
         "lugar": "Laboratorio central, calle 50",
+        "fecha_programada": "2026-12-09T10:30:00",
     }
 
 
 @pytest.mark.parametrize(
     "respuesta",
     [
-        pytest.param(httpx.Response(200, json={"id": "FDX-1"}), id="sin url_estado"),
-        pytest.param(httpx.Response(200, json={"url_estado": "https://a.test/x"}), id="sin id"),
         pytest.param(
-            httpx.Response(200, json={"id": "1", "url_estado": "no-es-url"}), id="url rara"
+            httpx.Response(201, json={"retiro": {"id": "FDX-1"}}), id="sin url_seguimiento"
         ),
-        pytest.param(httpx.Response(200, json=["algo"]), id="no es un objeto"),
-        pytest.param(httpx.Response(400, json={"message": "Lugar inválido."}), id="rechaza"),
+        pytest.param(
+            httpx.Response(201, json={"retiro": {"url_seguimiento": "https://a.test/x"}}),
+            id="sin id",
+        ),
+        pytest.param(
+            httpx.Response(201, json={"retiro": {"id": "1", "url_seguimiento": "no-es-url"}}),
+            id="url rara",
+        ),
+        pytest.param(
+            httpx.Response(201, json={"id": "1", "url_estado": "https://a.test/x"}),
+            id="sin el objeto retiro (el borrador viejo)",
+        ),
+        pytest.param(httpx.Response(201, json=["algo"]), id="no es un objeto"),
+        pytest.param(httpx.Response(400, json={"error": "Lugar inválido."}), id="rechaza"),
+        pytest.param(httpx.Response(401, json={"error": "Credenciales inválidas."}), id="401"),
         pytest.param(httpx.Response(503), id="caído"),
     ],
 )
@@ -525,7 +548,14 @@ def test_estado_retiro_consulta_la_url_de_estado():
 
     def responder(pedido: httpx.Request) -> httpx.Response:
         pedidos.append(pedido)
-        return httpx.Response(200, json={"estado": " Retirado "})
+        return httpx.Response(
+            200,
+            json={
+                "id": "FDX-77",
+                "estado": " RETIRADO ",
+                "fecha_programada": "2026-12-09T10:30:00-03:00",
+            },
+        )
 
     estado = fedex.estado_retiro(
         "https://fedex.prueba.test/retiros/FDX-77", cliente=_cliente(responder)
@@ -534,7 +564,14 @@ def test_estado_retiro_consulta_la_url_de_estado():
     assert estado == "retirado"
     (pedido,) = pedidos
     assert (pedido.method, pedido.url.path) == ("GET", "/retiros/FDX-77")
-    assert pedido.headers["x-api-key"] == "clave-de-prueba"
+
+
+def test_estado_retiro_programado_se_devuelve_en_minusculas():
+    cliente = _cliente(lambda _: httpx.Response(200, json={"estado": "PROGRAMADO"}))
+
+    estado = fedex.estado_retiro("https://fedex.prueba.test/retiros/FDX-77", cliente=cliente)
+
+    assert estado == fedex.ESTADO_PROGRAMADO
 
 
 def test_estado_retiro_devuelve_otro_texto_tal_cual():
@@ -543,7 +580,7 @@ def test_estado_retiro_devuelve_otro_texto_tal_cual():
     assert fedex.estado_retiro("https://fedex.prueba.test/retiros/1", cliente=cliente) == "demorado"
 
 
-def test_estado_retiro_no_manda_la_clave_a_una_url_que_no_es_de_fedex():
+def test_estado_retiro_no_manda_las_credenciales_a_una_url_que_no_es_de_fedex():
     def responder(_):
         raise AssertionError("no tendría que llamar a otro sitio")
 
@@ -556,6 +593,40 @@ def test_estado_retiro_sin_estado_es_un_error_de_integracion():
 
     with pytest.raises(ErrorDeIntegracion):
         fedex.estado_retiro("https://fedex.prueba.test/retiros/1", cliente=cliente)
+
+
+def test_un_400_de_fedex_muestra_el_error_para_corregir():
+    cliente = _cliente(lambda _: httpx.Response(400, json={"error": "La fecha ya pasó."}))
+
+    with pytest.raises(ErrorDeIntegracion, match="La fecha ya pasó.") as error:
+        fedex.programar_retiro(MIERCOLES, time(10, 0), "Laboratorio", cliente=cliente)
+
+    assert error.value.status == 400
+
+
+# --- credenciales (Basic Auth) ---
+
+
+def test_las_credenciales_se_mandan_en_basic_auth():
+    assert fedex._autorizacion("grupo-de-prueba", "clave-de-prueba") == {
+        "Authorization": AUTORIZACION
+    }
+
+
+@pytest.mark.parametrize("usuario, contrasena", [(None, "x"), ("x", None), ("", ""), (None, None)])
+def test_sin_usuario_o_sin_contrasena_no_se_manda_el_header(usuario, contrasena):
+    assert fedex._autorizacion(usuario, contrasena) == {}
+
+
+def test_el_cliente_por_defecto_arma_el_header_con_la_configuracion(app):
+    app.config.update(FEDEX_URL="https://fedex.prueba.test", FEDEX_USER="grupo-de-prueba")
+    app.config.update(FEDEX_PASS="clave-de-prueba", USE_MOCKS=False)
+
+    with app.app_context():
+        cliente = fedex.cliente_por_defecto()
+
+    assert cliente.url_base == "https://fedex.prueba.test"
+    assert cliente.headers == {"Authorization": AUTORIZACION}
 
 
 # --- mock de FedEx (USE_MOCKS=1) ---

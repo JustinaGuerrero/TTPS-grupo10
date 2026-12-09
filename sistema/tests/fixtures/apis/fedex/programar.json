@@ -1,4 +1,9 @@
 {
-  "id": "FDX-PRUEBA",
-  "url_estado": "https://fedex.prueba.test/retiros/FDX-PRUEBA"
+  "mensaje": "Retiro programado correctamente",
+  "retiro": {
+    "id": "FDX-PRUEBA",
+    "lugar": "La Plata, Buenos Aires",
+    "fecha_programada": "2026-12-15T15:00:00-03:00",
+    "url_seguimiento": "https://fedex.prueba.test/retiros/FDX-PRUEBA"
+  }
 }
