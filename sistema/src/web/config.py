@@ -66,6 +66,8 @@ class Config:
         self.APIGEN_URL = os.getenv("APIGEN_URL")
         self.APIGEN_KEY = os.getenv("APIGEN_KEY")
         self.APIGEN_GRUPO_ID = os.getenv("APIGEN_GRUPO_ID") or "grupo10"
+        self.SNOMED_URL = os.getenv("SNOMED_URL")
+        self.SNOMED_KEY = os.getenv("SNOMED_KEY")
         self.CHATBOT_URL = os.getenv("CHATBOT_URL")
         self.CHATBOT_APIKEY = os.getenv("CHATBOT_APIKEY")
         self.CHATBOT_TOKEN = os.getenv("CHATBOT_TOKEN")
