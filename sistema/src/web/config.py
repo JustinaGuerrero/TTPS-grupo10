@@ -78,8 +78,7 @@ class Config:
         self.OPTIMIZACION_URL = os.getenv("OPTIMIZACION_URL")
         self.OPTIMIZACION_KEY = os.getenv("OPTIMIZACION_KEY")
         # Ministerio de Salud (E29): autorización de salida del sample set. Borrador provisorio.
-        self.MINISTERIO_URL = os.getenv("MINISTERIO_URL")
-        self.MINISTERIO_KEY = os.getenv("MINISTERIO_KEY")
+
         # FedEx (módulo 10, E30): retira los sample sets. Borrador provisorio en docs/apis/fedex.md.
         # LABORATORIO_DIRECCION es el lugar del retiro: la dirección del laboratorio central.
         self.FEDEX_URL = os.getenv("FEDEX_URL")
