@@ -216,7 +216,7 @@ def test_si_el_chatbot_falla_da_un_error_legible(falla, mensaje, status):
 
     assert error.value.mensaje == mensaje
     assert error.value.status == status
-    # Sin reintentos automáticos (decisión S18).
+    # Sin reintentos automáticos (decisión S19).
     assert len(falso.pedidos) == 1
 
 
