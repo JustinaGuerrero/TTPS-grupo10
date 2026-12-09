@@ -116,7 +116,7 @@
                   {% for parentesco in parentescos %}
                     <option value="{{ parentesco }}"
                             {% if persona and persona.parentesco == parentesco %}selected{% endif %}>
-                      {{ parentesco|capitalize }}
+                      {{ parentesco|replace("_", " ")|capitalize }}
                     </option>
                   {% endfor %}
                 </select>
@@ -184,7 +184,7 @@
                     name="familiares_parentesco">
               <option value="">Elegí un parentesco</option>
               {% for parentesco in parentescos %}
-                <option value="{{ parentesco }}">{{ parentesco|capitalize }}</option>
+                <option value="{{ parentesco }}">{{ parentesco|replace("_", " ")|capitalize }}</option>
               {% endfor %}
             </select>
           </div>

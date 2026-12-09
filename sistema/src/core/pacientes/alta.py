@@ -20,6 +20,7 @@ from src.core.pacientes.modelos import (
     PacienteSintoma,
     TipoSospecha,
 )
+from src.core.pacientes.parentescos import PARENTESCOS_ACEPTADOS
 from src.core.patologias.modelos import Patologia
 from src.core.patologias.validacion import validar_diagnostico_presuntivo
 from src.core.snomed import SINTOMA, guardar_termino
@@ -37,23 +38,6 @@ from src.core.usuarios.modelos import Usuario
 from src.core.usuarios.servicios import buscar_por_email, crear_usuario
 
 DNI_VALIDO = re.compile(r"[0-9]{7,8}")
-PARENTESCOS = (
-    "madre",
-    "padre",
-    "hermano",
-    "hermana",
-    "hijo",
-    "hija",
-    "abuelo",
-    "abuela",
-    "nieto",
-    "nieta",
-    "tio",
-    "tia",
-    "primo",
-    "prima",
-    "otro",
-)
 
 
 @dataclass(frozen=True)
@@ -307,7 +291,7 @@ def validar_familiar(
 ) -> list[Patologia]:
     """Valida un familiar como en E09 y devuelve sus patologías. Los errores llevan su índice."""
     diagnosticos = _buscar_patologias(familiar.patologias)
-    if familiar.parentesco not in PARENTESCOS:
+    if familiar.parentesco not in PARENTESCOS_ACEPTADOS:
         errores[f"familiar_{indice}_parentesco"] = "Elegí un parentesco válido."
     if not familiar.nombre:
         errores[f"familiar_{indice}_nombre"] = "Completá el nombre del familiar."

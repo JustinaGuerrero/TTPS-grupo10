@@ -374,9 +374,10 @@ def test_el_familiograma_se_vuelve_a_pedir_con_los_familiares_actuales(
     pedidos = []
     generar = familiograma.generar
 
-    def espiar(familiares, **opciones):
-        pedidos.append(sorted(familiar["nombre"] for familiar in familiares))
-        return generar(familiares, **opciones)
+    def espiar(personas, **opciones):
+        # La primera persona es el paciente (parentesco 0): solo se miran los familiares.
+        pedidos.append(sorted(p["nombre"] for p in personas if p["parentesco"] != 0))
+        return generar(personas, **opciones)
 
     monkeypatch.setattr(familiograma, "generar", espiar)
 
@@ -389,7 +390,7 @@ def test_el_familiograma_se_vuelve_a_pedir_con_los_familiares_actuales(
     assert pedidos == [["Eva"], ["Eva", "Juan"], ["Juan"]]
     with app.app_context():
         paciente = db.session.get(Paciente, paciente_propio["id"])
-        assert paciente.familiograma_path == f"pacientes/{paciente.id}/familiograma.pdf"
+        assert paciente.familiograma_path == f"pacientes/{paciente.id}/familiograma.svg"
 
 
 def test_si_la_api_cae_el_familiar_queda_guardado_y_el_reintento_sigue_disponible(

@@ -49,6 +49,7 @@ from src.core.usuarios import roles
 from src.integraciones import storage
 from src.integraciones.base import ErrorDeIntegracion
 from src.web.helpers.auth import login_required, rol_requerido
+from src.web.helpers.svg import respuesta_svg
 
 log = logging.getLogger(__name__)
 
@@ -127,19 +128,28 @@ def historia(paciente_id: int):
     )
 
 
-@bp.get("/historias-clinicas/<int:paciente_id>/familiograma.pdf")
+@bp.get("/historias-clinicas/<int:paciente_id>/familiograma.svg")
 @login_required
 @rol_requerido(roles.MEDICO_TRATANTE)
 def familiograma(paciente_id: int):
-    """E49.3: descarga el familiograma del paciente."""
+    """E49.3: el familiograma del paciente; con ?descargar=1 se baja como archivo."""
     paciente = _paciente_visible_o_404(paciente_id)
     if not paciente.familiograma_path:
         abort(404)
-    return _descargar(
-        paciente.familiograma_path,
-        f"familiograma-{paciente.dni}.pdf",
-        url_for("historia_clinica.historia", paciente_id=paciente.id),
-        "El familiograma todavía no está disponible.",
+    volver = url_for("historia_clinica.historia", paciente_id=paciente.id)
+    try:
+        contenido = storage.bajar(paciente.familiograma_path)
+    except ErrorDeIntegracion as error:
+        log.warning("No se pudo descargar %s: %s", paciente.familiograma_path, error.mensaje)
+        flash(
+            "El familiograma todavía no está disponible." if error.status == 404 else error.mensaje,
+            "error",
+        )
+        return redirect(volver)
+    return respuesta_svg(
+        contenido,
+        f"familiograma-{paciente.dni}.svg",
+        descargar=request.args.get("descargar") == "1",
     )
 
 
