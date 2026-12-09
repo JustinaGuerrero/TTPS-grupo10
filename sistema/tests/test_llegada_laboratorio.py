@@ -2,8 +2,8 @@
 En laboratorio central, arma el sample set (E28) y pide la autorización ministerial (E29) cuando
 el sample set se cierra.
 
-El Ministerio responde con el mock de tests/fixtures/apis/ministerio (USE_MOCKS=1 en los tests) y
-el Storage guarda en una carpeta temporal.
+El Ministerio se simula dentro del sistema (src/integraciones/ministerio.py) y el Storage guarda
+en una carpeta temporal.
 """
 
 from datetime import timedelta

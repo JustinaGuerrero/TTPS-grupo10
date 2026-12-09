@@ -293,15 +293,14 @@ DATOS_POR_ESTADO[EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL] = armar_sampl
 
 def autorizar_sample_set_de_demo(estudio: Estudio) -> None:
     """El Ministerio autorizó el sample set de la muestra (E29): CCB y PDF de autorización en
-    Storage y el sample set en Pendiente de retiro. El PDF es el del mock del Ministerio, aunque
-    USE_MOCKS esté apagado. El cambio de estado de los estudios lo hace crear_paciente_de_demo()."""
+    Storage y el sample set en Pendiente de retiro. La autorización sale de la simulación local
+    del Ministerio. El cambio de estado de los estudios lo hace crear_paciente_de_demo()."""
     from src.core.auditoria import Accion, Entidad, registrar
     from src.core.calendario import ahora
     from src.core.muestras import Muestra
     from src.core.sample_sets import EstadoSampleSet, generar_ccb, muestras_de
     from src.core.sample_sets.autorizacion import TIPO_XLSX
     from src.integraciones import ministerio, storage
-    from src.integraciones.base import ClienteApi
 
     muestra = db.session.scalars(
         sa.select(Muestra).where(Muestra.estudio_id == estudio.id).order_by(Muestra.id.desc())
@@ -310,10 +309,7 @@ def autorizar_sample_set_de_demo(estudio: Estudio) -> None:
         raise DemoImposible(f"El estudio {estudio.codigo} no está en un sample set.")
     sample_set = muestra.sample_set
     ccb = generar_ccb(sample_set)
-    del_mock = ClienteApi(ministerio.NOMBRE, None, usar_mocks=True)
-    autorizacion = ministerio.autorizar(
-        ccb, sample_set.id, len(muestras_de(sample_set)), cliente=del_mock
-    )
+    autorizacion = ministerio.autorizar(ccb, sample_set.id, len(muestras_de(sample_set)))
     momento = ahora()
     sello = f"{momento:%Y%m%d%H%M%S}"
     sample_set.ccb_path = storage.subir(
