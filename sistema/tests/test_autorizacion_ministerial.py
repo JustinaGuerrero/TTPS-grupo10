@@ -1,19 +1,16 @@
 """E29 Solicitar autorización ministerial: el CCB, el pedido al Ministerio de Salud, el reintento
 cuando falla (G8) y las descargas del administrativo.
 
-El Ministerio responde con el mock de tests/fixtures/apis/ministerio (USE_MOCKS=1 en los tests) y
-el Storage guarda en una carpeta temporal.
+El Ministerio se simula dentro del sistema (src/integraciones/ministerio.py) y el Storage guarda
+en una carpeta temporal.
 """
 
-import base64
-import json
 from datetime import date
 from io import BytesIO
 
-import httpx
 import pytest
 import sqlalchemy as sa
-from openpyxl import load_workbook
+from openpyxl import Workbook, load_workbook
 
 from src.core.auditoria import Entidad, RegistroDeCambio
 from src.core.database import db
@@ -31,7 +28,7 @@ from src.core.sample_sets import (
 )
 from src.core.usuarios import buscar_por_email, roles
 from src.integraciones import ministerio, storage
-from src.integraciones.base import ClienteApi, ErrorDeIntegracion
+from src.integraciones.base import ErrorDeIntegracion
 
 
 @pytest.fixture(autouse=True)
@@ -127,7 +124,7 @@ def test_con_la_autorizacion_el_sample_set_queda_pendiente_de_retiro(
         db.session.commit()
 
         assert resultado.autorizado
-        assert resultado.numero == "AUT-2026-000123"
+        assert resultado.numero == ministerio.numero_de_autorizacion(sample_set.id)
         assert sample_set.estado == EstadoSampleSet.PENDIENTE_RETIRO
         assert sample_set.autorizado_en is not None
         assert storage.bajar(sample_set.autorizacion_path).startswith(b"%PDF")
@@ -162,7 +159,7 @@ def test_la_autorizacion_queda_en_el_historial_del_sample_set(app, sample_set_ce
         assert [(f.valor_anterior, f.valor_nuevo) for f in filas] == [
             ("Cerrado", "Pendiente de retiro")
         ]
-        assert "AUT-2026-000123" in filas[0].detalle
+        assert ministerio.numero_de_autorizacion(sample_set.id) in filas[0].detalle
 
 
 # --- G8: el Ministerio falla y se reintenta ---
@@ -219,49 +216,85 @@ def test_un_sample_set_ya_autorizado_no_se_vuelve_a_pedir(app, sample_set_cerrad
             solicitar_autorizacion(sample_set)
 
 
-# --- Cliente del Ministerio ---
+# --- Simulación del Ministerio ---
 
 
-def _cliente(respuesta: dict, status: int = 200) -> ClienteApi:
-    def manejador(pedido: httpx.Request) -> httpx.Response:
-        cuerpo = json.loads(pedido.content)
-        assert pedido.url.path.endswith("/autorizaciones")
-        assert base64.b64decode(cuerpo["ccb_base64"]) == b"excel"
-        assert cuerpo["sample_set"] == 7
-        return httpx.Response(status, json=respuesta)
-
-    return ClienteApi(
-        "Ministerio", "https://ministerio.prueba.test", transport=httpx.MockTransport(manejador)
-    )
+def _ccb(pacientes: int) -> bytes:
+    libro = Workbook()
+    hoja = libro.active
+    hoja.append(COLUMNAS_DEL_CCB)
+    for numero in range(pacientes):
+        hoja.append([f"EST-{numero}", f"3000000{numero}", "Ana", "Pérez", date(1994, 3, 8)])
+    salida = BytesIO()
+    libro.save(salida)
+    return salida.getvalue()
 
 
-def test_el_cliente_devuelve_el_numero_y_el_pdf(app):
-    pdf = b"%PDF-1.4 prueba"
-    cliente = _cliente({"numero": "AUT-1", "pdf_base64": base64.b64encode(pdf).decode()})
+def _pdf_roto(*_, **__):
+    raise RuntimeError("no se pudo armar el PDF")
 
-    autorizacion = ministerio.autorizar(b"excel", 7, 1, cliente=cliente)
 
-    assert autorizacion.numero == "AUT-1"
-    assert autorizacion.pdf == pdf
+def test_el_numero_lleva_el_año_y_el_sample_set_con_seis_digitos():
+    assert ministerio.numero_de_autorizacion(12) == f"AUT-{date.today().year}-000012"
+
+
+def test_la_simulacion_devuelve_el_numero_y_el_pdf():
+    autorizacion = ministerio.autorizar(_ccb(2), 7, 2)
+
+    assert autorizacion.numero == ministerio.numero_de_autorizacion(7)
+    assert autorizacion.pdf.startswith(b"%PDF")
+
+
+def test_un_reintento_del_mismo_sample_set_da_el_mismo_numero():
+    primera = ministerio.autorizar(_ccb(1), 7, 1)
+    segunda = ministerio.autorizar(_ccb(1), 7, 1)
+
+    assert primera.numero == segunda.numero
+
+
+def test_sin_ccb_es_un_error_de_programacion():
+    with pytest.raises(ValueError, match="Falta el CCB"):
+        ministerio.autorizar(b"", 7, 1)
 
 
 @pytest.mark.parametrize(
-    "respuesta",
-    [
-        {"numero": "AUT-1"},
-        {"numero": "AUT-1", "pdf_base64": base64.b64encode(b"no es un pdf").decode()},
-        {"numero": "", "pdf_base64": base64.b64encode(b"%PDF-1.4").decode()},
-        {"numero": "AUT-1", "pdf_base64": "%%%"},
-    ],
+    ("ccb", "cantidad"),
+    [(b"esto no es un excel", 1), (_ccb(0), 0), (_ccb(2), 3)],
+    ids=["no es un excel", "sin pacientes", "cantidad distinta"],
 )
-def test_una_respuesta_fuera_del_borrador_es_un_error(app, respuesta):
-    with pytest.raises(ErrorDeIntegracion, match="no entiende"):
-        ministerio.autorizar(b"excel", 7, 1, cliente=_cliente(respuesta))
+def test_si_la_simulacion_no_puede_con_el_ccb_es_un_error_de_integracion(ccb, cantidad):
+    with pytest.raises(ErrorDeIntegracion, match="No se pudo generar la autorización") as error:
+        ministerio.autorizar(ccb, 7, cantidad)
+
+    assert error.value.api == "Ministerio"
 
 
-def test_un_error_del_ministerio_es_un_error_de_integracion(app):
-    with pytest.raises(ErrorDeIntegracion):
-        ministerio.autorizar(b"excel", 7, 1, cliente=_cliente({"message": "caído"}, status=503))
+def test_si_falla_el_armado_del_pdf_es_un_error_de_integracion(monkeypatch):
+    monkeypatch.setattr(ministerio, "_pdf_de_autorizacion", _pdf_roto)
+
+    with pytest.raises(ErrorDeIntegracion, match="No se pudo generar la autorización"):
+        ministerio.autorizar(_ccb(1), 7, 1)
+
+
+def test_si_falla_la_simulacion_el_sample_set_sigue_cerrado_y_el_reintento_funciona(
+    app, sample_set_cerrado, administrativo, monkeypatch
+):
+    with app.app_context():
+        sample_set = db.session.get(SampleSet, sample_set_cerrado())
+        with monkeypatch.context() as parche:
+            parche.setattr(ministerio, "_pdf_de_autorizacion", _pdf_roto)
+            resultado = solicitar_autorizacion(sample_set)
+        db.session.commit()
+
+        assert not resultado.autorizado
+        assert sample_set.estado == EstadoSampleSet.CERRADO
+        assert _estados(sample_set) == {EstadoEstudio.PENDIENTE_AUTORIZACION_MINISTERIAL}
+        assert _avisos(administrativo) == [
+            f"Falta la autorización del sample set n.° {sample_set.id}"
+        ]
+
+        assert solicitar_autorizacion(sample_set).autorizado
+        assert sample_set.estado == EstadoSampleSet.PENDIENTE_RETIRO
 
 
 # --- Pantalla del administrativo ---
@@ -279,7 +312,7 @@ def test_el_administrativo_pide_la_autorizacion_y_descarga_los_archivos(
     respuesta = client.post(f"/sample-sets/{sample_set_id}/autorizacion", follow_redirects=True)
 
     texto = respuesta.get_data(as_text=True)
-    assert "AUT-2026-000123" in texto
+    assert ministerio.numero_de_autorizacion(sample_set_id) in texto
     assert "Descargar autorización (PDF)" in texto
     pdf = client.get(f"/sample-sets/{sample_set_id}/autorizacion.pdf")
     assert pdf.status_code == 200
