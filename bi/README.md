@@ -42,6 +42,7 @@ erDiagram
     hecho_estudio }o--|| dim_fecha : "fecha del alta"
     hecho_estudio }o--|| dim_patologia : ""
     hecho_estudio }o--|| dim_centro : ""
+    hecho_estudio }o--|| dim_medico : "médico tratante"
     hecho_estudio }o--|| dim_perfil_paciente : ""
     hecho_estudio }o--|| dim_financiacion : ""
     hecho_estudio }o--|| dim_resultado : ""
@@ -53,12 +54,13 @@ erDiagram
 | `dim_fecha` | año → trimestre → mes → día | La genera el ETL, un día por fila desde `BI_FECHA_DESDE` hasta el 31/12 del último año. Marca fines de semana, feriados (tabla `feriados`) y días hábiles. |
 | `dim_patologia` | grupo → patología | `patologias`, con el grupo de `etl/catalogos.py`. |
 | `dim_centro` | región → provincia → localidad → centro | `centros_extraccion` y `provincias`, con la región de `catalogos.py`. |
+| `dim_medico` | médico | `medicos` y `usuarios`: el médico tratante del estudio, por su matrícula. Es personal del laboratorio, no un paciente: se muestra con su nombre. Los estudios sin médico caen en «Sin médico». |
 | `dim_perfil_paciente` | etapa de la vida → rango etario | La edad del paciente a la fecha del estudio y el tipo de sospecha. |
 | `dim_financiacion` | modalidad → detalle | `coberturas`, `planes_de_pago` y `pagos`: obra social (cuál), particular (en cuántas cuotas) o sin financiar (por qué). |
 | `dim_resultado` | con o sin resultado → resultado | El último análisis finalizado. |
 | `dim_estado` | etapa → estado | Los 16 estados del LEL, agrupados en Administración, Extracción, Logística, Análisis y Finalizado. |
 
-`dim_patologia` y `dim_centro` tienen **claves subrogadas**: su id es del data warehouse, no el del sistema. Se buscan por su clave del negocio (el código de Apigen; el centro con su localidad y provincia), que es la misma en el sistema y en los datos simulados. Así un id nuevo del sistema nunca pisa una fila que ya usan los históricos.
+`dim_patologia`, `dim_centro` y `dim_medico` tienen **claves subrogadas**: su id es del data warehouse, no el del sistema. Se buscan por su clave del negocio (el código de Apigen; el centro con su localidad y provincia; el médico con su matrícula), que es la misma en el sistema y en los datos simulados. Así un id nuevo del sistema nunca pisa una fila que ya usan los históricos.
 
 `dim_perfil_paciente` es una mini-dimensión: tiene las 10 combinaciones de rango etario y tipo de sospecha, no los pacientes. Son datos de salud, así que el `dw` no guarda nombres, DNI, mails ni nada que identifique a una persona.
 

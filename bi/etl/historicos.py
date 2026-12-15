@@ -66,6 +66,17 @@ CENTROS = (
     ("Centro Comodoro Rivadavia", "Comodoro Rivadavia", "Chubut", 1),
 )
 
+# Médicos tratantes simulados: (matrícula, nombre, peso). Nombres inventados; sus matrículas llevan
+# SIM para que no se confundan con las de los médicos del sistema.
+MEDICOS = (
+    ("MP-SIM-101", "Laura Benítez", 9),
+    ("MP-SIM-102", "Martín Acosta", 8),
+    ("MP-SIM-103", "Valeria Gómez", 7),
+    ("MP-SIM-104", "Federico Sosa", 6),
+    ("MP-SIM-105", "Carolina Ibarra", 5),
+    ("MP-SIM-106", "Pablo Quiroga", 3),
+)
+
 # Obras sociales: (nombre, porcentaje de cobertura, peso). Los porcentajes siguen la forma del
 # módulo de obras sociales (grupo 9).
 OBRAS_SOCIALES = (
@@ -261,6 +272,9 @@ def simular_estudio(semilla: int, numero: int, fecha: date, hoy: date, velocidad
         )[0],
     }
     hitos = _camino(rng, fecha, velocidad, destino)
+    # El médico se sortea con su propio generador: así no cambia nada de lo que ya se simulaba.
+    rng_medico = random.Random(f"{semilla}-{numero}-medico")
+    medico = rng_medico.choices(MEDICOS, weights=_pesos(MEDICOS))[0]
 
     def alcanzo(estado: str) -> date | None:
         """La última fecha en que llegó a `estado`, si fue hasta hoy."""
@@ -274,6 +288,8 @@ def simular_estudio(semilla: int, numero: int, fecha: date, hoy: date, velocidad
         "fecha": fecha,
         "fecha_nacimiento": destino["nacimiento"],
         "tipo_sospecha": sospecha,
+        "medico_matricula": medico[0],
+        "medico": medico[1],
         "patologia_codigo": patologia,
         "centro": None,
         "localidad": None,
@@ -389,6 +405,12 @@ def filas_de_centro() -> list[dict]:
     )
 
 
+def filas_de_medico() -> list[dict]:
+    return t.filas_de_medico(
+        [{"matricula": matricula, "medico": nombre} for matricula, nombre, _ in MEDICOS]
+    )
+
+
 def cargar_historicos(
     dw: sa.Engine,
     config: Configuracion,
@@ -419,6 +441,7 @@ def cargar_historicos(
         patologias, centros = cargar.cargar_patologias_y_centros(
             conexion, filas_de_patologia(), filas_de_centro(), actualizar=False
         )
+        medicos = cargar.cargar_medicos(conexion, filas_de_medico(), actualizar=False)
         financiaciones = cargar.asegurar_financiaciones(
             conexion, {t.financiacion(estudio) for estudio in estudios}
         )
@@ -429,6 +452,7 @@ def cargar_historicos(
                 financiaciones=financiaciones,
                 patologias=patologias,
                 centros=centros,
+                medicos=medicos,
                 origen="simulado",
             )
             for estudio in estudios
