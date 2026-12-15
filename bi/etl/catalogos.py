@@ -30,6 +30,7 @@ GRUPO_OTRAS = "Otras"
 
 SIN_DIAGNOSTICO = "Sin diagnóstico"
 SIN_TURNO = "Sin turno"
+SIN_MEDICO = "Sin médico"
 
 # Región de cada provincia (las 24 de la tabla provincias del sistema).
 REGIONES = {

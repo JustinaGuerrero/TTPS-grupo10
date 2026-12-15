@@ -66,6 +66,14 @@ create table if not exists dw.dim_perfil_paciente (
   unique (rango_etario, tipo_sospecha)
 );
 
+-- Médico tratante del estudio. Es personal del laboratorio, no un paciente: se muestra con su nombre.
+-- Clave subrogada; la del negocio es la matrícula (única en el sistema).
+create table if not exists dw.dim_medico (
+  medico_id integer generated always as identity primary key,
+  matricula text not null unique,                -- 'MP-1'; '-' = 'Sin médico'
+  medico    text not null                        -- 'Laura Benítez'
+);
+
 -- Cómo se financia el estudio. Jerarquía: modalidad → detalle.
 create table if not exists dw.dim_financiacion (
   financiacion_id integer generated always as identity primary key,
@@ -101,6 +109,7 @@ create table if not exists dw.hecho_estudio (
   patologia_id         integer not null references dw.dim_patologia,
   centro_id            integer not null references dw.dim_centro,
   perfil_id            integer not null references dw.dim_perfil_paciente,
+  medico_id            integer not null references dw.dim_medico,
   financiacion_id      integer not null references dw.dim_financiacion,
   resultado_id         integer not null references dw.dim_resultado,
   estado_id            integer not null references dw.dim_estado,

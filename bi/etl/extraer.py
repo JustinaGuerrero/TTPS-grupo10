@@ -35,6 +35,8 @@ CONSULTA_ESTUDIOS = sa.text(
              join analisis_patologias ap on ap.analisis_id = a.id
             where a.estudio_id = e.id and a.numero = 1))
       ) as patologia_codigo,
+      m.matricula as medico_matricula,
+      um.nombre || ' ' || um.apellido as medico,
       tu.centro,
       tu.localidad,
       tu.provincia,
@@ -54,6 +56,8 @@ CONSULTA_ESTUDIOS = sa.text(
       ult.resultado
     from estudios e
     join pacientes p on p.id = e.paciente_id
+    left join medicos m on m.usuario_id = e.medico_tratante_id
+    left join usuarios um on um.id = m.usuario_id
     left join presupuestos pr on pr.estudio_id = e.id
     left join planes_de_pago pl on pl.estudio_id = e.id
     left join coberturas cob on cob.estudio_id = e.id
@@ -103,6 +107,15 @@ CONSULTA_CENTROS = sa.text(
     """
 )
 
+CONSULTA_MEDICOS = sa.text(
+    """
+    select m.matricula, u.nombre || ' ' || u.apellido as medico
+      from medicos m
+      join usuarios u on u.id = m.usuario_id
+     order by m.usuario_id
+    """
+)
+
 CONSULTA_FERIADOS = sa.text("select fecha, descripcion from feriados order by fecha")
 
 
@@ -120,6 +133,10 @@ def patologias(conexion: sa.Connection) -> list[dict]:
 
 def centros(conexion: sa.Connection) -> list[dict]:
     return _filas(conexion, CONSULTA_CENTROS)
+
+
+def medicos(conexion: sa.Connection) -> list[dict]:
+    return _filas(conexion, CONSULTA_MEDICOS)
 
 
 def feriados(conexion: sa.Connection) -> list[dict]:

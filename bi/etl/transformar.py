@@ -169,6 +169,31 @@ def filas_de_centro(centros: list[dict]) -> list[dict]:
     return list(filas.values())
 
 
+# ---------------------------------------------------------------- dim_medico
+# Clave subrogada en el dw; la del negocio es la matrícula.
+
+SIN_MEDICO_MATRICULA = "-"
+
+
+def matricula_de(matricula) -> str:
+    """' mp-1 ' → 'MP-1'; sin matrícula → '-' (Sin médico)."""
+    return limpiar(matricula, SIN_MEDICO_MATRICULA).upper()
+
+
+def fila_de_medico(matricula, nombre) -> dict:
+    matricula = matricula_de(matricula)
+    return {"matricula": matricula, "medico": limpiar(nombre, matricula)}
+
+
+def filas_de_medico(medicos: list[dict]) -> list[dict]:
+    """Una fila por matrícula (la primera que aparece), más la de «Sin médico»."""
+    filas = {SIN_MEDICO_MATRICULA: {"matricula": SIN_MEDICO_MATRICULA, "medico": c.SIN_MEDICO}}
+    for medico in medicos:
+        fila = fila_de_medico(medico["matricula"], medico["medico"])
+        filas.setdefault(fila["matricula"], fila)
+    return list(filas.values())
+
+
 # ---------------------------------------------------------------- dimensiones fijas
 
 
@@ -325,13 +350,15 @@ def hecho(
     financiaciones: dict,
     patologias: dict,
     centros: dict,
+    medicos: dict,
     origen: str = "sistema",
 ) -> dict:
     """La fila de hecho_estudio de un estudio extraído.
 
     Los diccionarios dan el id del dw de cada clave del negocio: `financiaciones` por (modalidad,
-    detalle), `patologias` por código y `centros` por (centro, localidad, provincia). Una patología
-    o un centro que no está en su dimensión cae en «Sin diagnóstico» o «Sin turno».
+    detalle), `patologias` por código, `centros` por (centro, localidad, provincia) y `medicos` por
+    matrícula. Una patología, un centro o un médico que no está en su dimensión cae en «Sin
+    diagnóstico», «Sin turno» o «Sin médico».
     """
     dia = fila["fecha"]
     patologia = patologias.get(codigo_de_patologia(fila["patologia_codigo"]))
@@ -349,6 +376,8 @@ def hecho(
         "fecha_id": fecha_id(dia),
         "patologia_id": patologia or patologias[SIN_DIAGNOSTICO_CODIGO],
         "centro_id": centro or centros[SIN_TURNO_CLAVE],
+        "medico_id": medicos.get(matricula_de(fila.get("medico_matricula")))
+        or medicos[SIN_MEDICO_MATRICULA],
         "perfil_id": perfil_id(fila["fecha_nacimiento"], dia, fila["tipo_sospecha"]),
         "financiacion_id": financiaciones[financiacion(fila)],
         "resultado_id": resultado_id(fila["resultado"]),
