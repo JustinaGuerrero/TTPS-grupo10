@@ -33,17 +33,19 @@ Contrato en `docs/apis/chatbot.md`. Respuesta fija: no depende de la pregunta.
 Para simular el chatbot apagado, crear `respuesta.error.json` con `{"status": 503, "message": "..."}`.
 Los tests de los demás errores (401, 429, 500, timeout) usan un `httpx.MockTransport`.
 
-## Transcripción y familiograma
+## Familiograma (`familiograma/`)
 
-No tienen contrato publicado; se usan los borradores de `docs/apis/`.
+Contrato en `docs/apis/familiograma.md`.
 
 | Función | Archivo | Resultado |
 | --- | --- | --- |
-| `transcribir(audio)` | `transcripcion/transcribir.json` | Texto transcripto |
-| `generar(familiares)` | `familiograma/generar.json` | PDF de ejemplo en Base64 |
+| `generar(personas)` | `familiograma/generar.json` | SVG de ejemplo en Base64 |
 
-Para simular una falla, usar `transcribir.error.json` o `generar.error.json` con un status y un
-mensaje, según el formato de arriba.
+Para simular una falla, usar `generar.error.json` con un status y un mensaje, según el formato de
+arriba.
+
+La transcripción del resumen no tiene mock: la hace el navegador con la Web Speech API
+(`docs/apis/transcripcion.md`).
 
 ## API de cupones (`cupones/`)
 

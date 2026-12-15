@@ -17,7 +17,7 @@ from src.core.usuarios import roles
 from src.integraciones import storage
 
 PDF_DEL_RESULTADO = b"%PDF-1.4 resultado"
-PDF_DEL_FAMILIOGRAMA = b"%PDF-1.4 familiograma"
+SVG_DEL_FAMILIOGRAMA = b'<svg xmlns="http://www.w3.org/2000/svg"><rect width="4" height="4"/></svg>'
 
 
 @pytest.fixture(autouse=True)
@@ -50,7 +50,7 @@ def con_resultado(crear_estudio, crear_patologia, crear_familiar):
             f"estudios/{estudio.id}/resultado-1.pdf", PDF_DEL_RESULTADO, "application/pdf"
         )
         paciente.familiograma_path = storage.subir(
-            f"pacientes/{paciente.id}/familiograma.pdf", PDF_DEL_FAMILIOGRAMA, "application/pdf"
+            f"pacientes/{paciente.id}/familiograma.svg", SVG_DEL_FAMILIOGRAMA, "image/svg+xml"
         )
         crear_familiar(paciente)
         db.session.commit()
@@ -187,12 +187,15 @@ def test_el_medico_con_acceso_ve_la_historia_y_descarga_los_pdf(
     assert "Editar datos" not in html
     assert "Quitar familiar" not in html
 
-    familiograma = client.get(f"/historias-clinicas/{paciente_id}/familiograma.pdf")
+    familiograma = client.get(f"/historias-clinicas/{paciente_id}/familiograma.svg")
     resultado = client.get(
         f"/historias-clinicas/{paciente_id}/analisis/{analisis_id}/resultado.pdf"
     )
     assert familiograma.status_code == 200
-    assert familiograma.data == PDF_DEL_FAMILIOGRAMA
+    assert familiograma.data == SVG_DEL_FAMILIOGRAMA
+    assert familiograma.mimetype == "image/svg+xml"
+    assert "sandbox" in familiograma.headers["Content-Security-Policy"]
+    assert familiograma.headers["X-Content-Type-Options"] == "nosniff"
     assert resultado.status_code == 200
     assert resultado.data == PDF_DEL_RESULTADO
 
@@ -243,7 +246,7 @@ def test_un_medico_sin_acceso_recibe_404(
     autenticar_como(email)
 
     assert client.get(f"/historias-clinicas/{paciente_id}").status_code == 404
-    assert client.get(f"/historias-clinicas/{paciente_id}/familiograma.pdf").status_code == 404
+    assert client.get(f"/historias-clinicas/{paciente_id}/familiograma.svg").status_code == 404
     assert (
         client.get(
             f"/historias-clinicas/{paciente_id}/analisis/{analisis_id}/resultado.pdf"
@@ -276,12 +279,12 @@ def test_si_el_pdf_no_esta_en_storage_vuelve_a_la_historia(
         estudio = con_resultado()
         paciente_id = estudio.paciente_id
         email = estudio.paciente.medico_tratante.usuario.email
-    for archivo in tmp_path.rglob("familiograma.pdf"):
+    for archivo in tmp_path.rglob("familiograma.svg"):
         archivo.unlink()
     autenticar_como(email)
 
     respuesta = client.get(
-        f"/historias-clinicas/{paciente_id}/familiograma.pdf", follow_redirects=True
+        f"/historias-clinicas/{paciente_id}/familiograma.svg", follow_redirects=True
     )
 
     assert "El familiograma todavía no está disponible." in respuesta.text
@@ -295,4 +298,4 @@ def test_otros_roles_reciben_403(app, client, con_resultado, login_como, rol):
 
     assert client.get("/historias-clinicas").status_code == 403
     assert client.get(f"/historias-clinicas/{paciente_id}").status_code == 403
-    assert client.get(f"/historias-clinicas/{paciente_id}/familiograma.pdf").status_code == 403
+    assert client.get(f"/historias-clinicas/{paciente_id}/familiograma.svg").status_code == 403

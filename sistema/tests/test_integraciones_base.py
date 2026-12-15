@@ -146,6 +146,26 @@ def test_un_400_muestra_el_mensaje_de_la_api():
     assert error.status == 400
 
 
+@pytest.mark.parametrize(
+    "cuerpo",
+    [
+        pytest.param({"error": "La fecha ya pasó."}, id="error como texto (FedEx)"),
+        pytest.param(
+            {"error": {"codigo": "FECHA", "mensaje": "La fecha ya pasó.", "detalles": []}},
+            id="error con mensaje (familiograma)",
+        ),
+    ],
+)
+def test_un_400_muestra_el_texto_del_campo_error(cuerpo):
+    def manejador(pedido: httpx.Request) -> httpx.Response:
+        return httpx.Response(400, json=cuerpo)
+
+    error = _error_de(_cliente(manejador))
+
+    assert error.mensaje == "La fecha ya pasó."
+    assert error.status == 400
+
+
 def test_un_400_sin_mensaje_da_un_error_generico():
     def manejador(pedido: httpx.Request) -> httpx.Response:
         return httpx.Response(400, text="Bad Request")
