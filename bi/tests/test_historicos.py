@@ -85,6 +85,7 @@ def test_hay_de_todo_para_el_tablero(estudios):
     }
     assert sum(e["vencido_usd"] for e in estudios) > 0
     assert len({e["provincia"] for e in estudios if e["provincia"]}) >= 10
+    assert {e["medico_matricula"] for e in estudios} == {m[0] for m in historicos.MEDICOS}
 
 
 def test_el_circuito_se_acelera(estudios):
@@ -131,6 +132,8 @@ def test_carga_los_simulados_sin_pisar_lo_del_sistema(sistema, base, config):
         == "Pompe (nombre del sistema)"
     )
     assert contar(base, "select count(*) from dw.dim_centro") == len(historicos.CENTROS) + 1
+    # Los médicos simulados, el del sistema (MP-1) y la fila «Sin médico».
+    assert contar(base, "select count(*) from dw.dim_medico") == len(historicos.MEDICOS) + 2
     if feriado_movil:
         # Un feriado del sistema que no es de los fijos sigue marcado.
         assert contar(
