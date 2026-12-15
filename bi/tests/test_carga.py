@@ -19,12 +19,14 @@ def hechos(motor) -> dict:
     consulta = sa.text(
         """
         select h.*, f.fecha, p.patologia, p.grupo, c.centro, c.provincia, c.region,
+               m.matricula, m.medico,
                pp.rango_etario, pp.tipo_sospecha, fi.modalidad, fi.detalle,
                r.resultado, e.estado, e.etapa
           from dw.hecho_estudio h
           join dw.dim_fecha f using (fecha_id)
           join dw.dim_patologia p using (patologia_id)
           join dw.dim_centro c using (centro_id)
+          join dw.dim_medico m using (medico_id)
           join dw.dim_perfil_paciente pp using (perfil_id)
           join dw.dim_financiacion fi using (financiacion_id)
           join dw.dim_resultado r using (resultado_id)
@@ -77,6 +79,7 @@ def test_carga_un_estudio_en_cuotas_con_todas_sus_dimensiones(sistema, base, con
         "Buenos Aires",
         "Pampeana",
     )
+    assert (hecho["matricula"], hecho["medico"]) == ("MP-1", "Nombre Apellido")
     assert (hecho["rango_etario"], hecho["tipo_sospecha"]) == ("0 a 12", "Familiar")
     assert (hecho["modalidad"], hecho["detalle"]) == ("Particular", "3 cuotas")
     assert (hecho["estado"], hecho["etapa"], hecho["resultado"]) == (

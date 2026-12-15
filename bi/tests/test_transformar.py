@@ -18,6 +18,8 @@ def fila(**cambios) -> dict:
         "fecha": date(2026, 3, 10),
         "fecha_nacimiento": date(1990, 6, 1),
         "tipo_sospecha": "clinica",
+        "medico_matricula": None,
+        "medico": None,
         "patologia_codigo": None,
         "centro": None,
         "localidad": None,
@@ -240,9 +242,38 @@ def test_dias_hasta_resultado():
     assert t.dias_entre(date(2026, 3, 10), date(2026, 3, 1)) is None
 
 
+def test_medicos_por_matricula_con_la_fila_sin_medico():
+    filas = t.filas_de_medico(
+        [
+            {"matricula": " mp-1", "medico": "  Laura   Benítez "},
+            {"matricula": "MP-1", "medico": "Otro nombre"},
+            {"matricula": "MP-2", "medico": "Martín Acosta"},
+        ]
+    )
+    assert filas == [
+        {"matricula": "-", "medico": "Sin médico"},
+        {"matricula": "MP-1", "medico": "Laura Benítez"},
+        {"matricula": "MP-2", "medico": "Martín Acosta"},
+    ]
+
+
+def test_hecho_busca_el_medico_por_matricula_y_sin_medico_cae_en_la_fila_sin_dato():
+    kwargs = {
+        "costo_estudio_usd": Decimal(300),
+        "financiaciones": {(c.SIN_FINANCIAR, "Sin presupuesto"): 7},
+        "patologias": {"-": 1},
+        "centros": {t.SIN_TURNO_CLAVE: 1},
+        "medicos": {t.SIN_MEDICO_MATRICULA: 1, "MP-1": 3},
+    }
+    assert t.hecho(fila(medico_matricula=" mp-1"), **kwargs)["medico_id"] == 3
+    assert t.hecho(fila(), **kwargs)["medico_id"] == 1
+    assert t.hecho(fila(medico_matricula="MP-9"), **kwargs)["medico_id"] == 1
+
+
 def test_hecho_busca_patologia_y_centro_por_su_clave_del_negocio():
     patologias = {"-": 1, "POMPE": 2}
     centros = {t.SIN_TURNO_CLAVE: 1, ("Centro La Plata", "La Plata", "Buenos Aires"): 5}
+    medicos = {t.SIN_MEDICO_MATRICULA: 1, "MP-1": 3}
     financiaciones = {(c.SIN_FINANCIAR, "Sin presupuesto"): 7}
 
     def hecho(**cambios):
@@ -252,6 +283,7 @@ def test_hecho_busca_patologia_y_centro_por_su_clave_del_negocio():
             financiaciones=financiaciones,
             patologias=patologias,
             centros=centros,
+            medicos=medicos,
         )
 
     con_todo = hecho(

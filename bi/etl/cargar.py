@@ -26,6 +26,7 @@ COLUMNAS_DEL_HECHO = (
     "patologia_id",
     "centro_id",
     "perfil_id",
+    "medico_id",
     "financiacion_id",
     "resultado_id",
     "estado_id",
@@ -144,6 +145,12 @@ def cargar_patologias_y_centros(
     return por_codigo, por_clave
 
 
+def cargar_medicos(conexion: sa.Connection, medicos: list[dict], actualizar: bool = True) -> dict:
+    """Upsert de dim_medico por matrícula; devuelve matrícula → medico_id (sistema y simulados)."""
+    upsert(conexion, "dim_medico", ("matricula",), medicos, actualizar)
+    return dict(conexion.execute(sa.text("select matricula, medico_id from dw.dim_medico")).all())
+
+
 def asegurar_financiaciones(conexion: sa.Connection, necesarias: set) -> dict:
     """Agrega las (modalidad, detalle) que falten y devuelve (modalidad, detalle) → id."""
     if necesarias:
@@ -195,6 +202,7 @@ def cargar_desde_el_sistema(
         estudios = extraer.estudios(conexion, hoy)
         patologias = extraer.patologias(conexion)
         centros = extraer.centros(conexion)
+        medicos = extraer.medicos(conexion)
         feriados = extraer.feriados(conexion)
 
     desde, hasta = rango_de_fechas(config, hoy, [estudio["fecha"] for estudio in estudios])
@@ -205,6 +213,7 @@ def cargar_desde_el_sistema(
         ids_de_patologias, ids_de_centros = cargar_patologias_y_centros(
             conexion, t.filas_de_patologia(patologias), t.filas_de_centro(centros)
         )
+        ids_de_medicos = cargar_medicos(conexion, t.filas_de_medico(medicos))
         financiaciones = asegurar_financiaciones(
             conexion, {t.financiacion(estudio) for estudio in estudios}
         )
@@ -215,6 +224,7 @@ def cargar_desde_el_sistema(
                 financiaciones=financiaciones,
                 patologias=ids_de_patologias,
                 centros=ids_de_centros,
+                medicos=ids_de_medicos,
             )
             for estudio in estudios
         ]
